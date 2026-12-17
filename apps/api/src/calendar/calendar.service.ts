@@ -1457,57 +1457,17 @@ export class CalendarService {
     await this.assertCanReadPlayer(userId, role, playerId);
 
     const activeTeamIds = await this.getActiveTeamIdsForPlayer(playerId);
-    const slots = await this.prisma.practiceSlot.findMany({
-      where: {
-        OR: [
-          { ownerType: OwnerType.PLAYER, playerId },
-          ...(activeTeamIds.length > 0
-            ? [{ ownerType: OwnerType.TEAM, teamId: { in: activeTeamIds } }]
-            : []),
-        ],
-      },
-      include: {
-        tasks: {
-          include: {
-            lesson: { select: CALENDAR_LESSON_SELECT },
-          },
-        },
-        team: { select: TEAM_SELECT },
-      },
-      orderBy: { startTime: 'asc' },
-    });
-
-    const availabilityBlocks = await this.prisma.availabilityBlock.findMany({
-      where: { playerId },
-      orderBy: { startTime: 'asc' },
-    });
-
-    const teamEvents = activeTeamIds.length
-      ? await this.prisma.teamEvent.findMany({
-          where: { teamId: { in: activeTeamIds } },
-          include: { team: { select: { shortName: true } } },
-          orderBy: { startTime: 'asc' },
-        })
-      : [];
-
-    const tournaments = await this.prisma.tournament.findMany({
-      where: { playerId },
-      orderBy: { startTime: 'asc' },
-    });
-
-    const assignments = await this.prisma.lessonAssignment.findMany({
-      where: { playerId, dueDate: { not: null } },
-      include: {
-        lesson: {
-          select: CALENDAR_LESSON_SELECT,
-        },
-      },
-      orderBy: { dueDate: 'asc' },
-    });
-
-    const milestones = await this.prisma.developmentPlanMilestone.findMany({
-      where: {
-        plan: {
+    // Independent reads run together (one round trip instead of six).
+    const [
+      slots,
+      availabilityBlocks,
+      teamEvents,
+      tournaments,
+      assignments,
+      milestones,
+    ] = await Promise.all([
+      this.prisma.practiceSlot.findMany({
+        where: {
           OR: [
             { ownerType: OwnerType.PLAYER, playerId },
             ...(activeTeamIds.length > 0
@@ -1515,23 +1475,89 @@ export class CalendarService {
               : []),
           ],
         },
-      },
-      include: {
-        plan: { select: { id: true, name: true } },
-        block: { select: { id: true, name: true } },
-      },
-      orderBy: { dueDate: 'asc' },
-    });
+        include: {
+          tasks: {
+            include: {
+              lesson: { select: CALENDAR_LESSON_SELECT },
+            },
+          },
+          team: { select: TEAM_SELECT },
+        },
+        orderBy: { startTime: 'asc' },
+      }),
+      this.prisma.availabilityBlock.findMany({
+        where: { playerId },
+        orderBy: { startTime: 'asc' },
+      }),
+      activeTeamIds.length
+        ? this.prisma.teamEvent.findMany({
+            where: { teamId: { in: activeTeamIds } },
+            include: { team: { select: { shortName: true } } },
+            orderBy: { startTime: 'asc' },
+          })
+        : Promise.resolve([]),
+      this.prisma.tournament.findMany({
+        where: { playerId },
+        orderBy: { startTime: 'asc' },
+      }),
+      this.prisma.lessonAssignment.findMany({
+        where: { playerId, dueDate: { not: null } },
+        include: {
+          lesson: {
+            select: CALENDAR_LESSON_SELECT,
+          },
+        },
+        orderBy: { dueDate: 'asc' },
+      }),
+      this.prisma.developmentPlanMilestone.findMany({
+        where: {
+          plan: {
+            OR: [
+              { ownerType: OwnerType.PLAYER, playerId },
+              ...(activeTeamIds.length > 0
+                ? [{ ownerType: OwnerType.TEAM, teamId: { in: activeTeamIds } }]
+                : []),
+            ],
+          },
+        },
+        include: {
+          plan: { select: { id: true, name: true } },
+          block: { select: { id: true, name: true } },
+        },
+        orderBy: { dueDate: 'asc' },
+      }),
+    ]);
 
     const limit = new Date();
     limit.setFullYear(limit.getFullYear() + 1);
 
-    const slotExceptions = await loadSlotExceptions(
-      this.prisma,
-      slots
-        .filter((slot) => slot.ownerType === OwnerType.TEAM)
-        .map((slot) => slot.id),
-    );
+    const [slotExceptions, attendances, todos] = await Promise.all([
+      loadSlotExceptions(
+        this.prisma,
+        slots
+          .filter((slot) => slot.ownerType === OwnerType.TEAM)
+          .map((slot) => slot.id),
+      ),
+      this.prisma.attendance.findMany({
+        where: { playerId },
+        select: { occurrenceKey: true, status: true, note: true },
+      }),
+      // To-dos with a due date (own and from coaches).
+      this.prisma.todo.findMany({
+        where: { assigneeId: playerId, dueAt: { not: null } },
+        select: {
+          id: true,
+          title: true,
+          note: true,
+          dueAt: true,
+          allDay: true,
+          status: true,
+          createdById: true,
+          createdBy: { select: { firstName: true, lastName: true } },
+        },
+        take: 500,
+      }),
+    ]);
     const expandedSlots = (slots as PracticeSlotWithTasks[]).map((slot) => ({
       id: slot.id,
       ownerType: slot.ownerType,
@@ -1553,10 +1579,6 @@ export class CalendarService {
     const activities: Array<Record<string, unknown>> = [];
 
     // The player's answers for team trainings and team events.
-    const attendances = await this.prisma.attendance.findMany({
-      where: { playerId },
-      select: { occurrenceKey: true, status: true, note: true },
-    });
     const attendanceByKey = new Map(
       attendances.map((entry) => [
         entry.occurrenceKey,
@@ -1708,21 +1730,6 @@ export class CalendarService {
       });
     }
 
-    // To-dos with a due date (own and from coaches).
-    const todos = await this.prisma.todo.findMany({
-      where: { assigneeId: playerId, dueAt: { not: null } },
-      select: {
-        id: true,
-        title: true,
-        note: true,
-        dueAt: true,
-        allDay: true,
-        status: true,
-        createdById: true,
-        createdBy: { select: { firstName: true, lastName: true } },
-      },
-      take: 500,
-    });
     for (const todo of todos) {
       const start = todo.dueAt as Date;
       activities.push({

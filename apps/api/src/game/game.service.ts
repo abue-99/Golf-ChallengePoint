@@ -61,6 +61,9 @@ export type GameOutcome = {
 
 type ActivityEventRow = NonNullable<Awaited<ReturnType<GameService['record']>>>;
 
+/** A read re-derives the game at most this often per player. */
+const READ_SYNC_MS = 2 * 60_000;
+
 type SyncCtx = {
   add: (event: NewEvent) => Promise<ActivityEventRow | null>;
   differs: (
@@ -252,7 +255,50 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
    * sessions, answers, reviews and challenges, then awards week goal,
    * quests, badges, podiums and level-ups. Returns the new events.
    */
+  /** Last finished sync per player (ms) and the sync running right now. */
+  private readonly lastSync = new Map<string, number>();
+  private readonly running = new Map<
+    string,
+    Promise<GameOutcome & { state: GameState | null }>
+  >();
+
+  /**
+   * Derives all events (see `deriveAll`). Syncs of one player run one after
+   * the other: a call while one is running waits for it and runs again, so
+   * changes made meanwhile are never missed.
+   */
   async sync(
+    playerId: string,
+  ): Promise<GameOutcome & { state: GameState | null }> {
+    const previous = this.running.get(playerId);
+    const next = (async () => {
+      if (previous) await previous.catch(() => null);
+      return this.deriveAll(playerId);
+    })();
+    this.running.set(playerId, next);
+    try {
+      const result = await next;
+      this.lastSync.set(playerId, Date.now());
+      return result;
+    } finally {
+      if (this.running.get(playerId) === next) this.running.delete(playerId);
+    }
+  }
+
+  /**
+   * For reads: every change already triggers a sync through the hooks, so a
+   * read only syncs for time-based rewards (week goal, podium) – at most every
+   * READ_SYNC_MS per player – or waits for a sync that is running.
+   */
+  async syncForRead(playerId: string) {
+    const running = this.running.get(playerId);
+    if (running) return running.catch(() => null);
+    const last = this.lastSync.get(playerId) ?? 0;
+    if (Date.now() - last < READ_SYNC_MS) return null;
+    return this.sync(playerId);
+  }
+
+  private async deriveAll(
     playerId: string,
   ): Promise<GameOutcome & { state: GameState | null }> {
     const user = await this.prisma.user.findUnique({
@@ -1419,10 +1465,10 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
 
   /** Everything the player home / "Me" screen needs. */
   async me(playerId: string, requestedTimeZone?: string) {
-    const synced = await this.sync(playerId);
+    const synced = await this.syncForRead(playerId);
     const timeZone = await this.timeZoneOf(playerId, requestedTimeZone);
     const state =
-      synced.state && synced.state.timeZone === timeZone
+      synced?.state && synced.state.timeZone === timeZone
         ? synced.state
         : await this.computeState(playerId, timeZone);
     const [user, recent, newReviews] = await Promise.all([
@@ -1484,7 +1530,7 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
 
   /** Legacy shape for /gamification/:userId. */
   async legacyProfile(playerId: string) {
-    await this.sync(playerId).catch(() => null);
+    await this.syncForRead(playerId).catch(() => null);
     const profile = await this.prisma.playerProfile.findUnique({
       where: { userId: playerId },
       select: {

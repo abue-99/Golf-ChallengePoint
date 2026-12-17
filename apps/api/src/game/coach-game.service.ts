@@ -428,7 +428,7 @@ export class CoachGameService {
     ) {
       throw new ForbiddenException('This player is not one of your players');
     }
-    await this.game.sync(playerId);
+    await this.game.syncForRead(playerId);
     const timeZone = await this.game.timeZoneOf(playerId);
     const state = await this.game.computeState(playerId, timeZone);
     return {

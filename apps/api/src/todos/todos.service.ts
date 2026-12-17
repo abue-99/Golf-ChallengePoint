@@ -207,18 +207,20 @@ export class TodosService {
     const now = Date.now();
     const from = new Date(now - PAST_DAYS * DAY);
     const to = new Date(now + FUTURE_DAYS * DAY);
-    const rows = await this.loadRows({
-      assigneeId: userId,
-      OR: [
-        { status: 'OPEN' },
-        { doneAt: { gte: new Date(now - DONE_DAYS * DAY) } },
-      ],
-    });
+    const [rows, checkRows] = await Promise.all([
+      this.loadRows({
+        assigneeId: userId,
+        OR: [
+          { status: 'OPEN' },
+          { doneAt: { gte: new Date(now - DONE_DAYS * DAY) } },
+        ],
+      }),
+      this.prisma.todoCheck.findMany({
+        where: { userId, doneAt: { gte: new Date(now - 60 * DAY) } },
+        select: { itemKey: true, doneAt: true },
+      }),
+    ]);
     const items: ListItem[] = rows.map((row) => this.todoItem(row, userId));
-    const checkRows = await this.prisma.todoCheck.findMany({
-      where: { userId, doneAt: { gte: new Date(now - 60 * DAY) } },
-      select: { itemKey: true, doneAt: true },
-    });
     const checks = new Set(checkRows.map((check) => check.itemKey));
     const checkTimes = new Map(
       checkRows.map((check) => [check.itemKey, check.doneAt.toISOString()]),
@@ -264,11 +266,17 @@ export class TodosService {
     checkTimes: Map<string, string>,
   ): Promise<ListItem[]> {
     const items: ListItem[] = [];
-    const calendar = await this.calendar.getPlayerCalendar(
-      userId,
-      role,
-      userId,
-    );
+    const [calendar, conversations] = await Promise.all([
+      this.calendar.getPlayerCalendar(userId, role, userId),
+      this.prisma.conversation.findMany({
+        where: { playerId: userId },
+        select: {
+          id: true,
+          coachId: true,
+          coach: { select: { firstName: true, lastName: true } },
+        },
+      }),
+    ]);
     for (const activity of calendar.activities as Activity[]) {
       const start = new Date(activity.start);
       if (start < from || start > to) continue;
@@ -338,29 +346,33 @@ export class TodosService {
     }
 
     // Open coach questions (latest question without a player message after it).
-    const conversations = await this.prisma.conversation.findMany({
-      where: { playerId: userId },
-      select: {
-        id: true,
-        coachId: true,
-        coach: { select: { firstName: true, lastName: true } },
-      },
-    });
-    for (const conversation of conversations) {
-      const [question, answer] = await Promise.all([
-        this.prisma.message.findFirst({
-          where: { conversationId: conversation.id, isQuestion: true },
-          orderBy: { createdAt: 'desc' },
-          select: { id: true, body: true, createdAt: true },
-        }),
-        this.prisma.message.findFirst({
-          where: { conversationId: conversation.id, senderId: userId },
-          orderBy: { createdAt: 'desc' },
-          select: { createdAt: true },
-        }),
-      ]);
-      if (!question || (answer && answer.createdAt > question.createdAt))
-        continue;
+    const ids = conversations.map((conversation) => conversation.id);
+    const [questions, answers] = ids.length
+      ? await Promise.all([
+          this.prisma.message.findMany({
+            where: { conversationId: { in: ids }, isQuestion: true },
+            orderBy: { createdAt: 'desc' },
+            distinct: ['conversationId'],
+            select: { id: true, conversationId: true, body: true, createdAt: true },
+          }),
+          this.prisma.message.findMany({
+            where: { conversationId: { in: ids }, senderId: userId },
+            orderBy: { createdAt: 'desc' },
+            distinct: ['conversationId'],
+            select: { conversationId: true, createdAt: true },
+          }),
+        ])
+      : [[], []];
+    const lastAnswer = new Map(
+      answers.map((answer) => [answer.conversationId, answer.createdAt]),
+    );
+    for (const question of questions) {
+      const answer = lastAnswer.get(question.conversationId);
+      if (answer && answer > question.createdAt) continue;
+      const conversation = conversations.find(
+        (entry) => entry.id === question.conversationId,
+      );
+      if (!conversation) continue;
       items.push({
         key: `question:${question.id}`,
         kind: 'question',
@@ -387,6 +399,25 @@ export class TodosService {
     checkTimes: Map<string, string>,
   ): Promise<ListItem[]> {
     const items: ListItem[] = [];
+    // Started first, so it runs while the calendar loads.
+    const waitingQuery = this.prisma.lessonAssignment.findMany({
+      where: {
+        coachId: userId,
+        targetType: AssignmentTargetType.PLAYER,
+        status: AssignmentStatus.COMPLETED,
+        completedAt: { not: null },
+        coachReviewedAt: null,
+        coachRating: null,
+      },
+      orderBy: { completedAt: 'desc' },
+      take: 30,
+      select: {
+        id: true,
+        completedAt: true,
+        player: { select: { id: true, firstName: true, lastName: true } },
+        lesson: { select: { name: true } },
+      },
+    });
     const calendar = await this.coachCalendar.getCalendar(userId, role, {
       from: from.toISOString(),
       to: to.toISOString(),
@@ -438,24 +469,7 @@ export class TodosService {
     }
 
     // Missions finished by players that still wait for the coach's feedback.
-    const waiting = await this.prisma.lessonAssignment.findMany({
-      where: {
-        coachId: userId,
-        targetType: AssignmentTargetType.PLAYER,
-        status: AssignmentStatus.COMPLETED,
-        completedAt: { not: null },
-        coachReviewedAt: null,
-        coachRating: null,
-      },
-      orderBy: { completedAt: 'desc' },
-      take: 30,
-      select: {
-        id: true,
-        completedAt: true,
-        player: { select: { id: true, firstName: true, lastName: true } },
-        lesson: { select: { name: true } },
-      },
-    });
+    const waiting = await waitingQuery;
     for (const assignment of waiting) {
       items.push({
         key: `review:${assignment.id}`,
