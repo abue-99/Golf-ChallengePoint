@@ -45,6 +45,7 @@ export const EVENT = {
   LEAGUE_PODIUM: 'LEAGUE_PODIUM',
   ROUND_ENTERED: 'ROUND_ENTERED',
   VIDEO_SHARED: 'VIDEO_SHARED',
+  TODO_DONE: 'TODO_DONE',
 } as const;
 export type EventType = (typeof EVENT)[keyof typeof EVENT];
 
@@ -78,6 +79,7 @@ export const XP = {
   podium: [50, 30, 20],
   round: 15,
   video: 10,
+  todo: 5,
 } as const;
 
 export function missionXp(durationMinutes: number, stars: number) {

@@ -195,7 +195,8 @@ export class CalendarFeedService {
       // and lesson due dates are tasks, not appointments.
       if (
         activity.type === 'availability-block' ||
-        activity.type === 'lesson-mission'
+        activity.type === 'lesson-mission' ||
+        activity.type === 'todo'
       ) {
         continue;
       }

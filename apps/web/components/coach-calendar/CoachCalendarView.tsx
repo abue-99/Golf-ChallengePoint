@@ -250,6 +250,15 @@ export function toEventInput(
         textColor: "#ffffff",
         classNames: ["coach-cal-event"],
       };
+    case "todo":
+      return {
+        ...base,
+        allDay: activity.allDay,
+        backgroundColor: activity.status === "DONE" ? "#f1f5f9" : "#fef9c3",
+        borderColor: activity.status === "DONE" ? "#94a3b8" : "#ca8a04",
+        textColor: activity.status === "DONE" ? "#64748b" : "#713f12",
+        classNames: activity.status === "DONE" ? ["line-through"] : [],
+      };
     case "coach-assignment":
       return {
         ...base,
@@ -287,7 +296,11 @@ function EventContent({ arg }: { arg: EventContentArg }) {
           : "📋 "
         : activity.type === "team-event"
           ? "📣 "
-          : "";
+          : activity.type === "todo"
+            ? activity.status === "DONE"
+              ? "☑ "
+              : "☐ "
+            : "";
   const isPast = arg.isPast;
   const cancelled = activity.occurrenceStatus === "cancelled";
   const moved = activity.occurrenceStatus === "moved";
@@ -384,6 +397,14 @@ export default function CoachCalendarView() {
   const [error, setError] = useState<string | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [selected, setSelected] = useState<CoachCalendarActivity | null>(null);
+  /** To-dos open on the to-do page; everything else in the dialog. */
+  const openActivity = (activity: CoachCalendarActivity) => {
+    if (activity.type === "todo") {
+      window.location.assign(`/todos?open=${encodeURIComponent(activity.sourceId)}`);
+      return;
+    }
+    setSelected(activity);
+  };
   const [reloadKey, setReloadKey] = useState(0);
   // "Now" for filtering past items; refreshed whenever data arrives.
   const [now, setNow] = useState(() => Date.now());
@@ -880,6 +901,10 @@ export default function CoachCalendarView() {
       | CoachCalendarActivity
       | undefined;
     if (!activity) return;
+    if (activity.type === "todo") {
+      window.location.assign(`/todos?open=${encodeURIComponent(activity.sourceId)}`);
+      return;
+    }
     if (armedLesson) {
       const lesson = armedLesson;
       setArmedLesson(null);
@@ -1235,7 +1260,7 @@ export default function CoachCalendarView() {
                             key={activity.id}
                             activity={activity}
                             color={colorFor(activity, colors)}
-                            onOpen={() => setSelected(activity)}
+                            onOpen={() => openActivity(activity)}
                           />
                         ))}
                       </ul>
@@ -1374,7 +1399,7 @@ export default function CoachCalendarView() {
                         >
                           <button
                             type="button"
-                            onClick={() => setSelected(activity)}
+                            onClick={() => openActivity(activity)}
                             className="min-w-0 flex-1 rounded-lg px-2 py-1.5 text-left hover:bg-slate-50 pointer-coarse:py-2.5"
                           >
                             <span className="flex items-center gap-1.5 text-sm font-medium text-slate-800">

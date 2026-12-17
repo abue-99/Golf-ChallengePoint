@@ -90,6 +90,14 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
     return this.client.videoComment;
   }
 
+  get todo() {
+    return this.client.todo;
+  }
+
+  get todoCheck() {
+    return this.client.todoCheck;
+  }
+
   get teamMessage() {
     return this.client.teamMessage;
   }

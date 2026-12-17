@@ -36,6 +36,7 @@ import {
   type Mission,
 } from "@/lib/game";
 import { PersonAvatar, ProgressBar, Ring, SectionTitle, Sheet } from "./bits";
+import TodayTodosCard from "@/components/todos/TodayTodosCard";
 import { openMission, ReviewBox } from "./MissionPlayer";
 import PushPrompt from "./PushPrompt";
 
@@ -118,6 +119,7 @@ export default function PlayerHome({
         ) : (
           <div className="h-40 animate-pulse rounded-3xl bg-slate-100" />
         )}
+        <TodayTodosCard />
         {newReviews.length > 0 ? <ReviewsCard missions={newReviews} /> : null}
         <CoachMessagesCard />
         {calendar ? (

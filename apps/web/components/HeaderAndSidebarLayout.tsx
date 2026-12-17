@@ -4,7 +4,7 @@ import { useState, useEffect, Suspense } from 'react';
 import Header from './header';
 import Sidebar from './sidebar';
 import BottomNav from './BottomNav';
-import { Home, Settings, BookOpen, User, CalendarDays, MessageCircle } from 'lucide-react';
+import { ListTodo, Home, Settings, BookOpen, User, CalendarDays, MessageCircle } from 'lucide-react';
 import { MissionHost } from './game/MissionPlayer';
 import { useUnreadMessages } from '@/lib/messages';
 import { Users, Route as RouteIcon } from 'lucide-react';
@@ -38,6 +38,7 @@ export default function HeaderAndSidebarLayout({
        { href: '/dashboard', icon: Home, label: 'Home' },
        { href: '/teams', icon: Users, label: 'Teams', mobile: 'more' as const },
        { href: '/calendar', icon: CalendarDays, label: 'Calendar' },
+       { href: '/todos', icon: ListTodo, label: 'To-dos' },
        { href: '/messages', icon: MessageCircle, label: 'Messages', badge: unreadCount },
        { href: '/coach/lessons', icon: BookOpen, label: 'Lessons' },
        { href: '/coach/journeys', icon: RouteIcon, label: 'Journeys' },
@@ -45,7 +46,7 @@ export default function HeaderAndSidebarLayout({
      ]
    : role === 'PLAYER'
    ? [
-       { href: '/dashboard', icon: Home, label: 'Home', alsoActive: ['/player/team'] },
+       { href: '/dashboard', icon: Home, label: 'Home', alsoActive: ['/player/team', '/todos'] },
        { href: '/player', icon: RouteIcon, label: 'Path', exclude: ['/player/team'] },
        { href: '/calendar', icon: CalendarDays, label: 'Calendar' },
        { href: '/messages', icon: MessageCircle, label: 'Chat', badge: unreadCount },

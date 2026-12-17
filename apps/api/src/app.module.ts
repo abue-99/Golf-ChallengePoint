@@ -18,6 +18,7 @@ import { GameModule } from './game/game.module';
 import { PushModule } from './push/push.module';
 import { RoundsModule } from './rounds/rounds.module';
 import { VideosModule } from './videos/videos.module';
+import { TodosModule } from './todos/todos.module';
 @Module({
   imports: [
     PrismaModule,
@@ -37,6 +38,7 @@ import { VideosModule } from './videos/videos.module';
     PushModule,
     RoundsModule,
     VideosModule,
+    TodosModule,
   ],
   controllers: [AppController],
 })

@@ -1708,6 +1708,42 @@ export class CalendarService {
       });
     }
 
+    // To-dos with a due date (own and from coaches).
+    const todos = await this.prisma.todo.findMany({
+      where: { assigneeId: playerId, dueAt: { not: null } },
+      select: {
+        id: true,
+        title: true,
+        note: true,
+        dueAt: true,
+        allDay: true,
+        status: true,
+        createdById: true,
+        createdBy: { select: { firstName: true, lastName: true } },
+      },
+      take: 500,
+    });
+    for (const todo of todos) {
+      const start = todo.dueAt as Date;
+      activities.push({
+        id: `todo-${todo.id}`,
+        sourceId: todo.id,
+        type: 'todo',
+        title: todo.title,
+        start: start.toISOString(),
+        end: new Date(start.getTime() + 30 * 60_000).toISOString(),
+        allDay: todo.allDay,
+        description: todo.note,
+        status: todo.status,
+        createdByName:
+          todo.createdById !== playerId
+            ? [todo.createdBy.firstName, todo.createdBy.lastName]
+                .filter(Boolean)
+                .join(' ')
+            : null,
+      });
+    }
+
     activities.sort((a, b) => {
       const aStart = new Date(String(a.start)).getTime();
       const bStart = new Date(String(b.start)).getTime();

@@ -6,7 +6,8 @@ export type CalendarActivityType =
   | "availability-block"
   | "team-event"
   | "tournament"
-  | "milestone";
+  | "milestone"
+  | "todo";
 
 export type CalendarTaskStatus = "PLANNED" | "COMPLETED";
 export type AvailabilityBlockType =
@@ -64,6 +65,8 @@ export type CalendarActivity = {
   originalStart?: string;
   originalEnd?: string;
   changeReason?: string | null;
+  /** To-dos: who gave it (null for the player's own). */
+  createdByName?: string | null;
 };
 
 export type OccurrenceStatus = "moved" | "cancelled";

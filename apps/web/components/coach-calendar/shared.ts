@@ -114,4 +114,5 @@ export const TYPE_LABEL: Record<CoachCalendarActivity["type"], string> = {
   "team-event": "Team event",
   "coach-assignment": "Session",
   tournament: "Tournament",
+  todo: "To-do",
 };

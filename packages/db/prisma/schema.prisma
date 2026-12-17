@@ -191,6 +191,10 @@ model User {
   videos               PlayerVideo[]           @relation("PlayerVideos")
   uploadedVideos       PlayerVideo[]           @relation("VideoUploader")
   videoComments        VideoComment[]
+  createdTodos         Todo[]                  @relation("TodoCreator")
+  todos                Todo[]                  @relation("TodoAssignee")
+  todosAbout           Todo[]                  @relation("TodoAboutPlayer")
+  todoChecks           TodoCheck[]
 
   @@map("users")
 }
@@ -251,6 +255,7 @@ model Team {
   updatedAt   DateTime     @updatedAt
 
   @@map("teams")
+  todos         Todo[]
 }
 
 model TeamMember {
@@ -1041,4 +1046,55 @@ model VideoComment {
 
   @@index([videoId, createdAt])
   @@map("video_comments")
+}
+
+/// A to-do for a player or coach: from a coach (to a player or each member of
+/// a team – one row per person, same groupId) or for oneself.
+model Todo {
+  id            String    @id @default(cuid())
+  groupId       String
+  createdById   String
+  createdBy     User      @relation("TodoCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  assigneeId    String
+  assignee      User      @relation("TodoAssignee", fields: [assigneeId], references: [id], onDelete: Cascade)
+  teamId        String?
+  team          Team?     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  /// Coach's own to-do about a player.
+  aboutPlayerId String?
+  aboutPlayer   User?     @relation("TodoAboutPlayer", fields: [aboutPlayerId], references: [id], onDelete: SetNull)
+  title         String
+  note          String?
+  dueAt         DateTime?
+  /// Due on a day without a time (dueAt is noon UTC of that day).
+  allDay        Boolean   @default(true)
+  /// slot | team-event | tournament | assignment | video
+  linkType      String?
+  linkId        String?
+  linkTitle     String?
+  linkStart     DateTime?
+  /// [{ id, text, done }]
+  checklist     Json      @default("[]")
+  /// OPEN | DONE
+  status        String    @default("OPEN")
+  doneAt        DateTime?
+  doneNote      String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([assigneeId, status, dueAt])
+  @@index([groupId])
+  @@index([createdById, createdAt])
+  @@map("todos")
+}
+
+/// "Done" ticks for items that come from elsewhere (a training date …).
+model TodoCheck {
+  id      String   @id @default(cuid())
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  itemKey String
+  doneAt  DateTime @default(now())
+
+  @@unique([userId, itemKey])
+  @@map("todo_checks")
 }

@@ -39,6 +39,7 @@ export const COACH_FEED_TYPES: string[] = [
   EVENT.LEAGUE_PODIUM,
   EVENT.ROUND_ENTERED,
   EVENT.VIDEO_SHARED,
+  EVENT.TODO_DONE,
 ];
 
 function name(

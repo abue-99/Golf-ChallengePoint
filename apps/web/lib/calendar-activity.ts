@@ -118,6 +118,8 @@ function getBaseLabel(activity: CalendarActivity) {
       return `🏆 ${activity.title}`;
     case "milestone":
       return `🚩 ${activity.title}`;
+    case "todo":
+      return `${activity.status === "DONE" ? "☑" : "☐"} ${activity.title}`;
     default:
       return activity.title;
   }
@@ -230,6 +232,22 @@ export function activityToEventInput(activity: CalendarActivity): EventInput {
       backgroundColor: "#cffafe",
       borderColor: "#0891b2",
       textColor: "#155e75",
+      extendedProps: activity,
+    };
+  }
+
+  if (activity.type === "todo") {
+    const done = activity.status === "DONE";
+    return {
+      id: activity.id,
+      title: getActivityLabel(activity),
+      start: activity.start,
+      end: activity.end,
+      allDay: activity.allDay ?? false,
+      backgroundColor: done ? "#f1f5f9" : "#fef9c3",
+      borderColor: done ? "#94a3b8" : "#ca8a04",
+      textColor: done ? "#64748b" : "#713f12",
+      classNames: done ? ["line-through"] : [],
       extendedProps: activity,
     };
   }

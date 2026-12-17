@@ -332,6 +332,7 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
       this.deriveReviewEvents(playerId, ctx),
       this.deriveRoundEvents(playerId, ctx),
       this.deriveVideoEvents(playerId, ctx),
+      this.deriveTodoEvents(playerId, ctx),
     ]);
     await this.derivePodiums(playerId, timeZone, ctx);
 
@@ -887,6 +888,43 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
           data: { meta },
         });
       }
+    }
+  }
+
+  /** To-dos from a coach that the player finished. */
+  private async deriveTodoEvents(playerId: string, ctx: SyncCtx) {
+    const todos = await this.prisma.todo.findMany({
+      where: {
+        assigneeId: playerId,
+        status: 'DONE',
+        createdById: { not: playerId },
+      },
+      orderBy: { doneAt: 'asc' },
+      select: {
+        id: true,
+        title: true,
+        createdById: true,
+        doneAt: true,
+        doneNote: true,
+        teamId: true,
+      },
+      take: 1000,
+    });
+    for (const todo of todos) {
+      await ctx.add({
+        playerId,
+        type: EVENT.TODO_DONE,
+        refKey: todo.id,
+        refId: todo.id,
+        title: todo.title,
+        xp: XP.todo,
+        actorId: todo.createdById,
+        meta: {
+          note: todo.doneNote ? todo.doneNote.slice(0, 200) : null,
+          teamId: todo.teamId,
+        },
+        createdAt: todo.doneAt ?? new Date(),
+      });
     }
   }
 

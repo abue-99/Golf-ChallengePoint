@@ -522,6 +522,9 @@ export default function CoachRoster({ firstName }: { firstName?: string }) {
     setStoredGroup(readStoredGroupMode());
     setDensity(readStorage(DENSITY_STORAGE_KEY) === "compact" ? "compact" : "comfortable");
     setGettingStartedHidden(readStorage(GETTING_STARTED_KEY) === "true");
+    // /dashboard?player=<id> opens that player's panel (links from to-dos).
+    const linkedPlayer = new URLSearchParams(window.location.search).get("player");
+    if (linkedPlayer) setSelectedPlayerId(linkedPlayer);
     const now = new Date();
     setGreeting({
       text: greetingFor(now.getHours()),

@@ -19,7 +19,8 @@ export type CoachCalendarActivityType =
   | "team-practice"
   | "team-event"
   | "coach-assignment"
-  | "tournament";
+  | "tournament"
+  | "todo";
 
 export type CoachCalendarActivity = {
   id: string;

@@ -294,6 +294,16 @@ function ActivityDialog({
             </div>
           ) : null}
 
+          {activity.type === "todo" ? (
+            <Link
+              href={`/todos?open=${encodeURIComponent(activity.sourceId)}`}
+              className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-amber-400 px-4 font-semibold text-amber-950 hover:bg-amber-500"
+            >
+              {activity.status === "DONE" ? "☑" : "☐"} Open to-do
+              {activity.createdByName ? ` · from ${activity.createdByName}` : ""}
+            </Link>
+          ) : null}
+
           {canRespond &&
           activity.type === "tournament" &&
           activity.sourceId &&
@@ -554,6 +564,11 @@ export default function PlayerCalendarView({
         });
         setSelectedDate(undefined);
         setDialogOpen(true);
+        return;
+      }
+
+      if (activity.type === "todo") {
+        window.location.assign(`/todos?open=${encodeURIComponent(activity.sourceId)}`);
         return;
       }
 

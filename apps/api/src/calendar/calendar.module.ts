@@ -32,5 +32,6 @@ import { AuthModule } from '../auth/auth.module';
     OccurrenceChangeService,
     TeamAvailabilityService,
   ],
+  exports: [CalendarService, CoachCalendarService],
 })
 export class CalendarModule {}

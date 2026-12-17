@@ -33,6 +33,7 @@ import CoachNotes from "@/components/CoachNotes";
 import { COACH_ROLE_LABEL, roleLabel, type CoachRole } from "@/lib/coach-roles";
 import { FeedbackList } from "@/components/FeedbackList";
 import QuickAssign from "@/components/QuickAssign";
+import PlayerTodosSection from "@/components/todos/PlayerTodosSection";
 import PlayerLoadCard from "@/components/PlayerLoadCard";
 import { useUnreadMessages } from "@/lib/messages";
 import {
@@ -334,6 +335,10 @@ export function PlayerDetails({
               </div>
             </Section>
           ) : null}
+
+          <Section title="To-dos">
+            <PlayerTodosSection playerId={player.id} />
+          </Section>
 
           <Section title="Coach notes">
             <CoachNotes playerId={player.id} timeZone={timeZone} onChanged={onChanged} />

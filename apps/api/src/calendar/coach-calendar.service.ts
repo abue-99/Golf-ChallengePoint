@@ -45,7 +45,7 @@ export type CoachAttendance = {
 export type CoachCalendarActivity = {
   id: string;
   sourceId: string;
-  type: 'team-practice' | 'team-event' | 'coach-assignment' | 'tournament';
+  type: 'team-practice' | 'team-event' | 'coach-assignment' | 'tournament' | 'todo';
   title: string;
   start: string;
   end: string;
@@ -409,6 +409,37 @@ export class CoachCalendarService {
         location: tournament.location,
         playerName: fullName(tournament.player),
         priority: tournament.priority,
+      });
+    }
+    // The coach's own to-dos with a due date.
+    const todos = query.teamId
+      ? []
+      : await this.prisma.todo.findMany({
+          where: { assigneeId: coachId, dueAt: { gte: from, lte: to } },
+          select: {
+            id: true,
+            title: true,
+            note: true,
+            dueAt: true,
+            allDay: true,
+            status: true,
+            aboutPlayer: { select: { firstName: true, lastName: true } },
+          },
+          take: 500,
+        });
+    for (const todo of todos) {
+      const start = todo.dueAt as Date;
+      activities.push({
+        id: `todo-${todo.id}`,
+        sourceId: todo.id,
+        type: 'todo',
+        title: todo.title,
+        start: start.toISOString(),
+        end: new Date(start.getTime() + 30 * 60_000).toISOString(),
+        allDay: todo.allDay,
+        description: todo.note,
+        status: todo.status,
+        playerName: todo.aboutPlayer ? fullName(todo.aboutPlayer) : null,
       });
     }
     activities.sort((a, b) => a.start.localeCompare(b.start));
