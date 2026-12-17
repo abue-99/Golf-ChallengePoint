@@ -49,7 +49,7 @@ export default function HeaderAndSidebarLayout({
        { href: '/player', icon: RouteIcon, label: 'Path', exclude: ['/player/team'] },
        { href: '/calendar', icon: CalendarDays, label: 'Calendar' },
        { href: '/messages', icon: MessageCircle, label: 'Chat', badge: unreadCount },
-       { href: '/me', icon: User, label: 'Me', alsoActive: ['/settings'] },
+       { href: '/me', icon: User, label: 'Me', alsoActive: ['/settings', '/rounds', '/videos'] },
      ]
    : defaultNavItems;
 

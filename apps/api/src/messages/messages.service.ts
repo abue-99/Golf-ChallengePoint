@@ -493,8 +493,14 @@ export class MessagesService {
     otherId: string,
     input: { body?: unknown; isQuestion?: unknown; ref?: unknown },
   ) {
-    const body = cleanBody(input.body);
+    const emptyWithRef =
+      Boolean(input.ref) &&
+      (input.body === undefined ||
+        input.body === null ||
+        (typeof input.body === 'string' && !input.body.trim()));
+    let body = emptyWithRef ? '' : cleanBody(input.body);
     if (isTeamChatId(otherId)) {
+      if (!body) body = cleanBody(input.body);
       const teamId = teamIdOf(otherId);
       const ref = await resolveRef(this.prisma, input.ref, { teamId });
       const sent = await sendTeamMessage(
@@ -517,6 +523,10 @@ export class MessagesService {
     const ref = input.ref
       ? await resolveRef(this.prisma, input.ref, { playerId })
       : null;
+    // A link alone gets a short text, so lists and pushes read well.
+    if (!body) {
+      body = ref?.refType === 'video' ? 'Shared a video' : 'Shared a mission';
+    }
     // Only coaches ask questions that wait for an answer.
     const isQuestion = isCoachRole(role) && input.isQuestion === true;
     const now = new Date();

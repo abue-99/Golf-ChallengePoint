@@ -37,6 +37,8 @@ export const COACH_FEED_TYPES: string[] = [
   EVENT.BADGE_EARNED,
   EVENT.WEEK_GOAL,
   EVENT.LEAGUE_PODIUM,
+  EVENT.ROUND_ENTERED,
+  EVENT.VIDEO_SHARED,
 ];
 
 function name(
@@ -282,6 +284,7 @@ export class CoachGameService {
         id: event.id,
         type: event.type,
         title: event.title,
+        refId: event.refId,
         xp: event.xp,
         meta: event.meta,
         createdAt: event.createdAt,

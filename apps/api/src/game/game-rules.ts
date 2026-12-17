@@ -43,6 +43,8 @@ export const EVENT = {
   BADGE_EARNED: 'BADGE_EARNED',
   LEVEL_UP: 'LEVEL_UP',
   LEAGUE_PODIUM: 'LEAGUE_PODIUM',
+  ROUND_ENTERED: 'ROUND_ENTERED',
+  VIDEO_SHARED: 'VIDEO_SHARED',
 } as const;
 export type EventType = (typeof EVENT)[keyof typeof EVENT];
 
@@ -52,6 +54,7 @@ export const PRACTICE_EVENTS: string[] = [
   EVENT.SESSION_COMPLETED,
   EVENT.TEAM_SESSION,
   EVENT.CHALLENGE_ENTRY,
+  EVENT.ROUND_ENTERED,
 ];
 
 export const XP = {
@@ -73,6 +76,8 @@ export const XP = {
   weekGoal: 40,
   badge: 25,
   podium: [50, 30, 20],
+  round: 15,
+  video: 10,
 } as const;
 
 export function missionXp(durationMinutes: number, stars: number) {

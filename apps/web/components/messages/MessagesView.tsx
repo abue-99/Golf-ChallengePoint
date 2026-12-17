@@ -9,10 +9,16 @@ import {
   Loader2,
   MessageCircle,
   Paperclip,
+  Play,
   Search,
   Send,
+  Video,
   X,
 } from "lucide-react";
+import VideoUploadSheet from "@/components/videos/VideoUploadSheet";
+import VideoViewer from "@/components/videos/VideoViewer";
+import { useVideoPicker } from "@/components/videos/VideosView";
+import { categoryMeta, formatDuration, thumbUrl, videosApi, type VideoSummary } from "@/lib/videos";
 import TeamIcon from "@/components/TeamIcon";
 import { openMission } from "@/components/game/MissionPlayer";
 import { Sheet } from "@/components/game/bits";
@@ -78,6 +84,7 @@ export default function MessagesView() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const selectedId = searchParams.get("with");
+  const sharedVideoId = searchParams.get("video");
   const [overview, setOverview] = useState<MessagesOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -117,13 +124,16 @@ export default function MessagesView() {
     };
   }, []);
 
-  const select = (id: string | null) => {
-    router.replace(
-      id ? `/messages?with=${encodeURIComponent(id)}` : "/messages",
-      {
-        scroll: false,
-      },
-    );
+  const select = (id: string | null, keepVideo = true) => {
+    const params = new URLSearchParams();
+    if (id) params.set("with", id);
+    if (keepVideo && sharedVideoId && !id?.startsWith("team:")) {
+      params.set("video", sharedVideoId);
+    }
+    const query = params.toString();
+    router.replace(query ? `/messages?${query}` : "/messages", {
+      scroll: false,
+    });
   };
 
   const needle = query.trim().toLowerCase();
@@ -154,6 +164,22 @@ export default function MessagesView() {
           <h1 className="mb-2 text-lg font-semibold text-slate-900">
             Messages
           </h1>
+          {sharedVideoId && !selectedId ? (
+            <div className="mb-2 flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              <Video className="h-4 w-4 shrink-0" />
+              <span className="flex-1">
+                Choose who should get your video.
+              </span>
+              <button
+                type="button"
+                onClick={() => select(null, false)}
+                aria-label="Cancel sharing"
+                className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-amber-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          ) : null}
           <label className="relative block">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
@@ -309,6 +335,8 @@ export default function MessagesView() {
             canWrite={selectedSummary ? selectedSummary.canWrite : true}
             onBack={() => select(null)}
             onChanged={() => void refreshList()}
+            initialVideoId={selectedId.startsWith("team:") ? null : sharedVideoId}
+            onVideoAttached={() => select(selectedId, false)}
           />
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center text-slate-500">
@@ -331,6 +359,8 @@ function ChatThread({
   canWrite,
   onBack,
   onChanged,
+  initialVideoId = null,
+  onVideoAttached,
 }: {
   userId: string;
   fallback: Counterpart | null;
@@ -339,6 +369,9 @@ function ChatThread({
   canWrite: boolean;
   onBack: () => void;
   onChanged: () => void;
+  /** A video from the folder to attach right away ("Send in chat"). */
+  initialVideoId?: string | null;
+  onVideoAttached?: () => void;
 }) {
   const [thread, setThread] = useState<Thread | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -352,6 +385,24 @@ function ChatThread({
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const stickToBottom = useRef(true);
+
+  useEffect(() => {
+    if (!initialVideoId) return;
+    let active = true;
+    videosApi
+      .detail(initialVideoId)
+      .then((video) => {
+        if (!active) return;
+        setAttached({ type: "video", id: video.id, title: video.title });
+        onVideoAttached?.();
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+    // Only for the video that came with the URL.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialVideoId]);
 
   const scrollToBottom = () => {
     const box = scrollRef.current;
@@ -451,7 +502,7 @@ function ChatThread({
 
   const send = async () => {
     const body = draft.trim();
-    if (!body || sending) return;
+    if ((!body && !attached) || sending) return;
     setSending(true);
     try {
       const message = await sendMessage(
@@ -616,7 +667,8 @@ function ChatThread({
           {attached ? (
             <div className="mb-1.5 flex items-center gap-2 px-1">
               <span className="inline-flex min-w-0 items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800">
-                🎯 <span className="truncate">{attached.title}</span>
+                {attached.type === "video" ? "🎬" : "🎯"}{" "}
+                <span className="truncate">{attached.title}</span>
               </span>
               <button
                 type="button"
@@ -633,8 +685,8 @@ function ChatThread({
               <button
                 type="button"
                 onClick={() => setPicking(true)}
-                aria-label="Link a mission"
-                title="Link a mission"
+                aria-label="Link a mission or video"
+                title="Link a mission or video"
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200 text-slate-500 hover:bg-slate-50"
               >
                 <Paperclip className="h-4 w-4" />
@@ -685,7 +737,7 @@ function ChatThread({
             />
             <button
               type="submit"
-              disabled={!draft.trim() || sending}
+              disabled={(!draft.trim() && !attached) || sending}
               aria-label="Send"
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white transition-opacity disabled:opacity-40"
             >
@@ -720,7 +772,7 @@ function ChatThread({
 
 type PickItem = { id: string; title: string; focusArea: string; detail: string };
 
-/** Choose a mission to link: the coach picks from the player's missions, the player from their own. */
+/** Choose a mission or a video to link: the coach picks from the player's, the player from their own. */
 function MissionPicker({
   isCoach,
   playerId,
@@ -732,7 +784,12 @@ function MissionPicker({
   onClose: () => void;
   onPick: (ref: MessageRef) => void;
 }) {
+  const [tab, setTab] = useState<"missions" | "videos">("missions");
   const [items, setItems] = useState<PickItem[] | null>(null);
+  const [videos, setVideos] = useState<VideoSummary[] | null>(null);
+  const [maxBytes, setMaxBytes] = useState<number | undefined>(undefined);
+  const [file, setFile] = useState<File | null>(null);
+  const picker = useVideoPicker(setFile);
   useEffect(() => {
     let cancelled = false;
     const load = isCoach
@@ -764,37 +821,125 @@ function MissionPicker({
     load
       .then((list) => !cancelled && setItems(list))
       .catch(() => !cancelled && setItems([]));
+    videosApi
+      .list(isCoach ? playerId : null)
+      .then((folder) => {
+        if (cancelled) return;
+        setVideos(folder.videos);
+        setMaxBytes(folder.maxBytes);
+      })
+      .catch(() => !cancelled && setVideos([]));
     return () => {
       cancelled = true;
     };
   }, [isCoach, playerId]);
   return (
-    <Sheet title="Link a mission" onClose={onClose}>
-      {!items ? (
-        <p className="flex items-center gap-2 text-sm text-slate-500">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading…
-        </p>
-      ) : items.length === 0 ? (
-        <p className="text-sm text-slate-500">No missions to link.</p>
+    <Sheet title="Link a mission or video" onClose={onClose}>
+      {picker.input}
+      <div className="mb-3 flex rounded-2xl bg-slate-100 p-1">
+        {(
+          [
+            ["missions", "🎯 Missions"],
+            ["videos", "🎬 Videos"],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setTab(key)}
+            className={cn(
+              "min-h-10 flex-1 rounded-xl text-sm font-bold",
+              tab === key ? "bg-white text-slate-900 shadow-sm" : "text-slate-500",
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "missions" ? (
+        !items ? (
+          <p className="flex items-center gap-2 text-sm text-slate-500">
+            <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+          </p>
+        ) : items.length === 0 ? (
+          <p className="text-sm text-slate-500">No missions to link.</p>
+        ) : (
+          <ul className="space-y-1.5">
+            {items.map((item) => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  onClick={() => onPick({ type: "assignment", id: item.id, title: item.title })}
+                  className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left hover:bg-slate-50"
+                >
+                  <span className="text-lg">{focusMeta(item.focusArea).emoji}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-slate-800">{item.title}</span>
+                    <span className="block text-xs text-slate-500">{item.detail}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )
       ) : (
-        <ul className="space-y-1.5">
-          {items.map((item) => (
-            <li key={item.id}>
-              <button
-                type="button"
-                onClick={() => onPick({ type: "assignment", id: item.id, title: item.title })}
-                className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left hover:bg-slate-50"
-              >
-                <span className="text-lg">{focusMeta(item.focusArea).emoji}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-slate-800">{item.title}</span>
-                  <span className="block text-xs text-slate-500">{item.detail}</span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="space-y-3">
+          <button
+            type="button"
+            onClick={picker.open}
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-emerald-300 text-sm font-bold text-emerald-700"
+          >
+            <Video className="h-4 w-4" /> {isCoach ? "Upload a new video" : "Record or choose a new video"}
+          </button>
+          {!videos ? (
+            <p className="flex items-center gap-2 text-sm text-slate-500">
+              <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+            </p>
+          ) : videos.length === 0 ? (
+            <p className="text-sm text-slate-500">No videos in the folder yet.</p>
+          ) : (
+            <ul className="space-y-1.5">
+              {videos.map((video) => (
+                <li key={video.id}>
+                  <button
+                    type="button"
+                    onClick={() => onPick({ type: "video", id: video.id, title: video.title })}
+                    className="flex min-h-14 w-full items-center gap-3 rounded-xl px-2 text-left hover:bg-slate-50"
+                  >
+                    <span className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-800 text-xl">
+                      {video.hasThumbnail ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={thumbUrl(video.id)} alt="" className="h-full w-full object-cover" />
+                      ) : (
+                        categoryMeta(video.category).emoji
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-slate-800">{video.title}</span>
+                      <span className="block text-xs text-slate-500">
+                        {categoryMeta(video.category).label}
+                        {video.durationSec ? ` · ${formatDuration(video.durationSec)}` : ""}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
+      {file ? (
+        <VideoUploadSheet
+          file={file}
+          playerId={isCoach ? playerId : null}
+          maxBytes={maxBytes}
+          onClose={() => setFile(null)}
+          onUploaded={(id, title) => {
+            setFile(null);
+            onPick({ type: "video", id, title });
+          }}
+        />
+      ) : null}
     </Sheet>
   );
 }
@@ -850,7 +995,16 @@ function Bubble({
             {message.senderIsCoach ? " · Coach" : ""}
           </p>
         ) : null}
-        <p className="whitespace-pre-wrap break-words">{message.body}</p>
+        {message.refType === "video" && message.refId ? (
+          <VideoCard
+            videoId={message.refId}
+            title={message.refTitle ?? "Video"}
+            mine={message.mine}
+          />
+        ) : null}
+        {message.refType === "video" && message.body === "Shared a video" ? null : (
+          <p className="whitespace-pre-wrap break-words">{message.body}</p>
+        )}
         {message.refType === "assignment" && message.refId ? (
           <button
             type="button"
@@ -875,5 +1029,57 @@ function Bubble({
         </p>
       </div>
     </div>
+  );
+}
+
+/** A linked video in a chat bubble: still image, tap to watch and comment. */
+function VideoCard({
+  videoId,
+  title,
+  mine,
+}: {
+  videoId: string;
+  title: string;
+  mine: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [thumbFailed, setThumbFailed] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className={cn(
+          "mb-1.5 block w-56 max-w-full overflow-hidden rounded-xl text-left",
+          mine ? "bg-white/15" : "bg-slate-100",
+        )}
+      >
+        <span className="relative flex aspect-video w-full items-center justify-center bg-slate-800">
+          {!thumbFailed ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={thumbUrl(videoId)}
+              alt=""
+              onError={() => setThumbFailed(true)}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          ) : (
+            <span className="text-3xl">🎬</span>
+          )}
+          <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white">
+            <Play className="h-5 w-5 translate-x-0.5" />
+          </span>
+        </span>
+        <span
+          className={cn(
+            "block truncate px-2.5 py-1.5 text-xs font-semibold",
+            mine ? "text-white" : "text-slate-800",
+          )}
+        >
+          🎬 {title}
+        </span>
+      </button>
+      {open ? <VideoViewer videoId={videoId} onClose={() => setOpen(false)} /> : null}
+    </>
   );
 }

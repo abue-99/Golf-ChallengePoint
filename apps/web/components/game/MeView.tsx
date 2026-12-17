@@ -6,10 +6,12 @@ import { useRouter } from "next/navigation";
 import {
   Bell,
   ChevronRight,
+  Flag,
   Flame,
   LogOut,
   Target,
   UserRound,
+  Video,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -82,6 +84,33 @@ export default function MeView() {
         </span>
         <ChevronRight className="h-4 w-4 text-slate-400" />
       </button>
+
+      <div className="grid grid-cols-2 gap-2">
+        <Link
+          href="/rounds"
+          className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm"
+        >
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+            <Flag className="h-5 w-5" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-sm font-bold text-slate-900">Rounds</span>
+            <span className="block text-[11px] text-slate-500">Scores & stats</span>
+          </span>
+        </Link>
+        <Link
+          href="/videos"
+          className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm"
+        >
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+            <Video className="h-5 w-5" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-sm font-bold text-slate-900">Videos</span>
+            <span className="block text-[11px] text-slate-500">Swings for your coach</span>
+          </span>
+        </Link>
+      </div>
 
       <div className="flex rounded-2xl bg-slate-200/70 p-1">
         {(

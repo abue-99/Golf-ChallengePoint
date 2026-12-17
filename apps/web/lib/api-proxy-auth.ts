@@ -8,6 +8,13 @@ type ProxyJsonRequestOptions = {
   body?: unknown;
   cache?: RequestCache;
   missingTokenBody?: unknown;
+  /** Extra request headers (e.g. Range, Content-Type of a raw upload). */
+  headers?: Record<string, string>;
+  /**
+   * Pass the response through untouched (status, Content-Length,
+   * Content-Range …), e.g. for video streaming.
+   */
+  raw?: boolean;
 };
 
 const API_URL = process.env.API_URL || "http://golf_api:4000";
@@ -132,8 +139,10 @@ async function executeApiRequest(
   accessToken: string,
   body: unknown,
   cache: RequestCache | undefined,
+  extraHeaders?: Record<string, string>,
 ) {
   const headers: Record<string, string> = {
+    ...extraHeaders,
     Authorization: ["Bearer", accessToken].join(" "),
   };
 
@@ -147,7 +156,9 @@ async function executeApiRequest(
     headers,
     body: requestBody as BodyInit | undefined,
     cache,
-  });
+    // Needed by Node's fetch to send a streamed request body.
+    ...(requestBody instanceof ReadableStream ? { duplex: "half" } : {}),
+  } as RequestInit);
 }
 
 /**
@@ -160,6 +171,8 @@ export async function proxyJsonWithAuthRetry({
   body,
   cache,
   missingTokenBody = null,
+  headers: extraHeaders,
+  raw = false,
 }: ProxyJsonRequestOptions) {
   const cookieStore = await cookies();
   const token = cookieStore.get("token")?.value;
@@ -217,10 +230,19 @@ export async function proxyJsonWithAuthRetry({
     accessToken = refreshedAuth.accessToken;
   }
 
-  let response = await executeApiRequest(path, method, accessToken, body, cache);
+  let response = await executeApiRequest(
+    path,
+    method,
+    accessToken,
+    body,
+    cache,
+    extraHeaders,
+  );
   logAuthDiagnostic("first_status", response.status);
 
-  if (response.status === 401 && refreshToken && !refreshAttempted) {
+  // A streamed body cannot be sent twice.
+  const retryable = !(body instanceof ReadableStream);
+  if (response.status === 401 && refreshToken && !refreshAttempted && retryable) {
     refreshAttempted = true;
     refreshedAuth = await refreshAccessToken(cookieHeader);
     if (!refreshedAuth) {
@@ -236,6 +258,7 @@ export async function proxyJsonWithAuthRetry({
       refreshedAuth.accessToken,
       body,
       cache,
+      extraHeaders,
     );
     logAuthProxy("retry status", response.status);
     logAuthDiagnostic("retry_status", response.status);
@@ -244,7 +267,23 @@ export async function proxyJsonWithAuthRetry({
   const contentType = response.headers.get("content-type") ?? "";
   let browserResponse: NextResponse;
 
-  if (!contentType.includes("application/json")) {
+  if (raw && response.status !== 401) {
+    const passed = new Headers();
+    for (const name of [
+      "content-type",
+      "content-length",
+      "content-range",
+      "accept-ranges",
+      "cache-control",
+    ]) {
+      const value = response.headers.get(name);
+      if (value) passed.set(name, value);
+    }
+    browserResponse = new NextResponse(response.body, {
+      status: response.status,
+      headers: passed,
+    });
+  } else if (!contentType.includes("application/json")) {
     browserResponse = new NextResponse(response.body, {
       status: response.status,
       headers: buildForwardedHeaders(response.headers),

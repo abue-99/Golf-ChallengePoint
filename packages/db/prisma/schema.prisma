@@ -186,6 +186,11 @@ model User {
   teamMessages         TeamMessage[]
   teamChatReads        TeamChatRead[]
   reviewedAssignments  LessonAssignment[]      @relation("AssignmentReviewer")
+  golfRounds           GolfRound[]             @relation("PlayerRounds")
+  enteredRounds        GolfRound[]             @relation("RoundEnteredBy")
+  videos               PlayerVideo[]           @relation("PlayerVideos")
+  uploadedVideos       PlayerVideo[]           @relation("VideoUploader")
+  videoComments        VideoComment[]
 
   @@map("users")
 }
@@ -654,6 +659,7 @@ model Tournament {
   priority    TournamentPriority @default(PRIORITY_2)
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
+  rounds      GolfRound[]
 
   @@map("tournaments")
 }
@@ -950,4 +956,89 @@ model TeamChatRead {
 
   @@unique([teamId, userId])
   @@map("team_chat_reads")
+}
+
+/// Round statistics (totals per round), entered by the player or a linked coach.
+model GolfRound {
+  id             String      @id @default(cuid())
+  playerId       String
+  player         User        @relation("PlayerRounds", fields: [playerId], references: [id], onDelete: Cascade)
+  enteredById    String
+  enteredBy      User        @relation("RoundEnteredBy", fields: [enteredById], references: [id], onDelete: Cascade)
+  tournamentId   String?
+  tournament     Tournament? @relation(fields: [tournamentId], references: [id], onDelete: SetNull)
+  /// TOURNAMENT | PRACTICE
+  kind           String      @default("PRACTICE")
+  playedOn       DateTime    @db.Date
+  course         String?
+  holes          Int         @default(18)
+  score          Int
+  par            Int?
+  fairwaysHit    Int?
+  fairwaysTotal  Int?
+  greensInReg    Int?
+  putts          Int?
+  puttsOnGir     Int?
+  onePutts       Int?
+  threePutts     Int?
+  sandAttempts   Int?
+  sandSaves      Int?
+  upDownAttempts Int?
+  upDownSaves    Int?
+  penalties      Int?
+  eagles         Int?
+  birdies        Int?
+  pars           Int?
+  bogeys         Int?
+  doubleBogeys   Int?
+  worse          Int?
+  conditions     String?
+  temperatureC   Int?
+  notes          String?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@index([playerId, playedOn])
+  @@map("golf_rounds")
+}
+
+/// A video in a player's video folder. The file lives on the API's video volume.
+model PlayerVideo {
+  id           String         @id @default(cuid())
+  playerId     String
+  player       User           @relation("PlayerVideos", fields: [playerId], references: [id], onDelete: Cascade)
+  uploadedById String
+  uploadedBy   User           @relation("VideoUploader", fields: [uploadedById], references: [id], onDelete: Cascade)
+  title        String
+  note         String?
+  /// e.g. DRIVER, IRONS, WEDGES, PUTTING, BUNKER, OTHER
+  category     String         @default("OTHER")
+  storageKey   String         @unique
+  mimeType     String
+  sizeBytes    Int
+  durationSec  Float?
+  hasThumbnail Boolean        @default(false)
+  /// false until the upload finished
+  ready        Boolean        @default(false)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  comments     VideoComment[]
+
+  @@index([playerId, createdAt])
+  @@map("player_videos")
+}
+
+/// Comment on a video, optionally at a point in time.
+model VideoComment {
+  id        String      @id @default(cuid())
+  videoId   String
+  video     PlayerVideo @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body      String
+  atSeconds Float?
+  createdAt DateTime    @default(now())
+
+  @@index([videoId, createdAt])
+  @@map("video_comments")
 }

@@ -16,6 +16,8 @@ import { RosterModule } from './roster/roster.module';
 import { MessagesModule } from './messages/messages.module';
 import { GameModule } from './game/game.module';
 import { PushModule } from './push/push.module';
+import { RoundsModule } from './rounds/rounds.module';
+import { VideosModule } from './videos/videos.module';
 @Module({
   imports: [
     PrismaModule,
@@ -33,6 +35,8 @@ import { PushModule } from './push/push.module';
     MessagesModule,
     GameModule,
     PushModule,
+    RoundsModule,
+    VideosModule,
   ],
   controllers: [AppController],
 })

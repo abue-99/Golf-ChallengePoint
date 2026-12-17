@@ -330,6 +330,8 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
       this.deriveMessageEvents(playerId, ctx),
       this.deriveChallengeEvents(playerId, ctx),
       this.deriveReviewEvents(playerId, ctx),
+      this.deriveRoundEvents(playerId, ctx),
+      this.deriveVideoEvents(playerId, ctx),
     ]);
     await this.derivePodiums(playerId, timeZone, ctx);
 
@@ -835,6 +837,78 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
           data: { meta },
         });
       }
+    }
+  }
+
+  /** Rounds the player entered (score in the meta for the coach feed). */
+  private async deriveRoundEvents(playerId: string, ctx: SyncCtx) {
+    const rounds = await this.prisma.golfRound.findMany({
+      where: { playerId },
+      orderBy: { playedOn: 'asc' },
+      select: {
+        id: true,
+        enteredById: true,
+        playedOn: true,
+        createdAt: true,
+        holes: true,
+        score: true,
+        par: true,
+        course: true,
+        kind: true,
+        tournament: { select: { title: true } },
+      },
+      take: 1000,
+    });
+    for (const round of rounds) {
+      const played = new Date(round.playedOn.getTime() + 12 * 3_600_000);
+      const meta = {
+        score: round.score,
+        toPar: round.par != null ? round.score - round.par : null,
+        holes: round.holes,
+        kind: round.kind,
+      };
+      const row = await ctx.add({
+        playerId,
+        type: EVENT.ROUND_ENTERED,
+        refKey: round.id,
+        refId: round.id,
+        title:
+          round.tournament?.title ??
+          round.course ??
+          (round.kind === 'TOURNAMENT' ? 'Tournament round' : 'Round'),
+        xp: XP.round,
+        meta,
+        actorId: round.enteredById === playerId ? null : round.enteredById,
+        createdAt: played < round.createdAt ? played : round.createdAt,
+      });
+      if (!row && ctx.differs(EVENT.ROUND_ENTERED, round.id, { meta })) {
+        await this.prisma.activityEvent.updateMany({
+          where: { playerId, type: EVENT.ROUND_ENTERED, refKey: round.id },
+          data: { meta },
+        });
+      }
+    }
+  }
+
+  /** Videos the player put into the video folder. */
+  private async deriveVideoEvents(playerId: string, ctx: SyncCtx) {
+    const videos = await this.prisma.playerVideo.findMany({
+      where: { playerId, uploadedById: playerId, ready: true },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, title: true, category: true, createdAt: true },
+      take: 1000,
+    });
+    for (const video of videos) {
+      await ctx.add({
+        playerId,
+        type: EVENT.VIDEO_SHARED,
+        refKey: video.id,
+        refId: video.id,
+        title: video.title,
+        xp: XP.video,
+        meta: { category: video.category },
+        createdAt: video.createdAt,
+      });
     }
   }
 

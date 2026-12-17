@@ -78,6 +78,18 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
     return this.client.pushSubscription;
   }
 
+  get golfRound() {
+    return this.client.golfRound;
+  }
+
+  get playerVideo() {
+    return this.client.playerVideo;
+  }
+
+  get videoComment() {
+    return this.client.videoComment;
+  }
+
   get teamMessage() {
     return this.client.teamMessage;
   }

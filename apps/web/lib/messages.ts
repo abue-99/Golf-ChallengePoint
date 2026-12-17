@@ -15,7 +15,7 @@ export type Counterpart = {
 };
 
 /** A linked item in a message, e.g. a mission. */
-export type MessageRef = { type: "assignment" | "challenge"; id: string; title?: string };
+export type MessageRef = { type: "assignment" | "challenge" | "video"; id: string; title?: string };
 
 export type ConversationSummary = {
   counterpart: Counterpart;

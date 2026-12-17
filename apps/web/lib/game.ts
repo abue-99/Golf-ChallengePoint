@@ -547,6 +547,10 @@ export function eventText(event: { type: string; title: string | null }) {
       return title;
     case "LEAGUE_PODIUM":
       return title;
+    case "ROUND_ENTERED":
+      return `Round: ${title}`;
+    case "VIDEO_SHARED":
+      return `Shared a video: ${title}`;
     default:
       return title;
   }

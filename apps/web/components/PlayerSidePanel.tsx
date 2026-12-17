@@ -12,6 +12,8 @@ import {
   Phone,
   Route as RouteIcon,
   Trophy,
+  Flag,
+  Video,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -219,6 +221,21 @@ export function PlayerDetails({
               className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg border border-slate-200 px-2 py-2 text-xs font-medium text-slate-700 hover:border-[var(--golf-primary)] hover:text-[var(--golf-primary)]"
             >
               <CalendarDays className="h-4 w-4" /> Calendar
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <Link
+              href={`/videos?player=${encodeURIComponent(player.id)}`}
+              className="flex min-h-12 items-center justify-center gap-2 rounded-lg border border-slate-200 px-2 text-xs font-medium text-slate-700 hover:border-[var(--golf-primary)] hover:text-[var(--golf-primary)]"
+            >
+              <Video className="h-4 w-4" /> Videos
+            </Link>
+            <Link
+              href={`/rounds?player=${encodeURIComponent(player.id)}`}
+              className="flex min-h-12 items-center justify-center gap-2 rounded-lg border border-slate-200 px-2 text-xs font-medium text-slate-700 hover:border-[var(--golf-primary)] hover:text-[var(--golf-primary)]"
+            >
+              <Flag className="h-4 w-4" /> Rounds & stats
             </Link>
           </div>
 

@@ -43,7 +43,9 @@ export async function middleware(req: NextRequest) {
     "/admin",
     "/settings",
     "/messages",
-    "/me"
+    "/me",
+    "/rounds",
+    "/videos"
   ];
   const isProtected = PROTECTED.some((p) => path.startsWith(p));
 
@@ -107,6 +109,7 @@ export async function middleware(req: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico).*)"
+    // Video uploads stay out: middleware would buffer (and cap) the body.
+    "/((?!_next/static|_next/image|favicon.ico|api/videos/).*)"
   ]
 };

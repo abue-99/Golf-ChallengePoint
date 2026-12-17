@@ -82,6 +82,21 @@ golf-challengepoint.com, www.golf-challengepoint.com {
                 reverse_proxy web:3000
         }
 
+        # Round statistics.
+        handle /api/rounds* {
+                reverse_proxy web:3000
+        }
+
+        # Player video folder (uploads and streaming pass through Next.js).
+        handle /api/videos* {
+                request_body {
+                        max_size 600MB
+                }
+                reverse_proxy web:3000 {
+                        flush_interval -1
+                }
+        }
+
         # Remaining API routes go directly to the NestJS backend.
         handle /api/* {
                 uri strip_prefix /api

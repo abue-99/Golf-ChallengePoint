@@ -318,5 +318,16 @@ export async function resolveRef(
     }
     return { refType: 'challenge', refId: id, refTitle: challenge.title };
   }
+  if (type === 'video') {
+    // Videos are linked in 1:1 chats only (the video folder is per player).
+    const video = await prisma.playerVideo.findUnique({
+      where: { id },
+      select: { playerId: true, title: true, ready: true },
+    });
+    if (!video || !video.ready || !scope.playerId || video.playerId !== scope.playerId) {
+      throw new NotFoundException('Video not found');
+    }
+    return { refType: 'video', refId: id, refTitle: video.title };
+  }
   throw new BadRequestException('Unknown link type');
 }

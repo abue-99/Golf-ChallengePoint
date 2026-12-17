@@ -27,6 +27,11 @@ services:
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:info@golf-challengepoint.com}
+      # Player video folder: files live on the "videos" volume
+      VIDEO_DIR: /data/videos
+      VIDEO_MAX_MB: ${VIDEO_MAX_MB:-500}
+    volumes:
+      - videos:/data/videos
     restart: unless-stopped
 
   web:
@@ -72,6 +77,7 @@ services:
 volumes:
   caddy_data:
   caddy_config:
+  videos:
 
 networks:
   default:

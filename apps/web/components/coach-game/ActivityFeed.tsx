@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Activity, Loader2, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { focusMeta, personName, timeAgo, type Person } from "@/lib/game";
@@ -11,6 +12,7 @@ type FeedItem = {
   id: string;
   type: string;
   title: string | null;
+  refId?: string | null;
   xp: number;
   meta: Record<string, unknown> | null;
   createdAt: string;
@@ -39,7 +41,11 @@ const ATTENDANCE: Record<string, string> = {
   NOT_GOING: "✗ can't make it",
 };
 
-function describe(item: FeedItem) {
+function describe(item: FeedItem): {
+  icon: string;
+  text: React.ReactNode;
+  href?: string;
+} {
   const meta = item.meta ?? {};
   const title = item.title ?? "";
   switch (item.type) {
@@ -170,6 +176,30 @@ function describe(item: FeedItem) {
       };
     case "LEAGUE_PODIUM":
       return { icon: "🥇", text: <>{title}</> };
+    case "ROUND_ENTERED": {
+      const toPar = typeof meta.toPar === "number" ? meta.toPar : null;
+      return {
+        icon: "⛳",
+        text: (
+          <>
+            played <b>{String(meta.score ?? "")}</b>
+            {toPar !== null ? ` (${toPar > 0 ? "+" : ""}${toPar === 0 ? "E" : toPar})` : ""} ·{" "}
+            {title}
+          </>
+        ),
+        href: `/rounds?player=${encodeURIComponent(item.player.id)}`,
+      };
+    }
+    case "VIDEO_SHARED":
+      return {
+        icon: "🎬",
+        text: (
+          <>
+            shared a video <b>{title}</b>
+          </>
+        ),
+        href: `/videos?player=${encodeURIComponent(item.player.id)}${item.refId ? `&open=${encodeURIComponent(item.refId)}` : ""}`,
+      };
     default:
       return { icon: "•", text: <>{title}</> };
   }
@@ -282,7 +312,7 @@ export default function ActivityFeed({
     ) : (
       <ul className="divide-y divide-slate-100">
         {page.items.map((item) => {
-          const { icon, text } = describe(item);
+          const { icon, text, href } = describe(item);
           const lesson = item.lesson;
           const canReview = lesson && !lesson.reviewed && lesson.stillCompleted;
           return (
@@ -316,7 +346,13 @@ export default function ActivityFeed({
                         : `${personName(item.player)} `}
                     </span>
                   ) : null}
-                  {text}
+                  {href ? (
+                    <Link href={href} className="hover:underline">
+                      {text}
+                    </Link>
+                  ) : (
+                    text
+                  )}
                 </p>
                 <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-400">
                   {item.unread ? (

@@ -182,6 +182,8 @@ function ActivityDialog({
     answer: NonNullable<CalendarActivity["attendance"]>,
   ) => void;
 }) {
+  // Fixed when the dialog mounts (render stays pure).
+  const [now] = useState(() => Date.now());
   if (!activity) return null;
 
   const checklist = splitChecklist(activity.lesson?.plannedExercises);
@@ -290,6 +292,18 @@ function ActivityDialog({
                 </Link>
               ) : null}
             </div>
+          ) : null}
+
+          {canRespond &&
+          activity.type === "tournament" &&
+          activity.sourceId &&
+          new Date(activity.start).getTime() <= now ? (
+            <Link
+              href={`/rounds?tournament=${encodeURIComponent(activity.sourceId)}`}
+              className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-amber-500 px-4 font-semibold text-white hover:bg-amber-600"
+            >
+              🏆 Enter your round stats
+            </Link>
           ) : null}
 
           {canRespond && canAnswer(activity) ? (
