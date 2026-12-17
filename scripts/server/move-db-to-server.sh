@@ -25,7 +25,8 @@ fail() { printf '\n\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
 [ -f "$ENV_FILE" ] || fail ".env not found in $REPO"
 grep -q '^  db:' docker-compose.yml || fail "docker-compose.yml has no db service – check out the new branch first"
 
-env_get() { grep -E "^$1=" "$ENV_FILE" | tail -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//'; }
+# Empty when the key is missing (grep finding nothing must not end the script).
+env_get() { { grep -E "^$1=" "$ENV_FILE" || true; } | tail -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//'; }
 
 say "Checking memory and disk"
 free -h | sed -n '1,2p'
