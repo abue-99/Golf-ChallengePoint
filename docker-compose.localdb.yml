@@ -42,5 +42,9 @@ services:
     environment:
       DATABASE_URL: *local-database-url
 
+  # The nightly backup belongs to the server only.
+  db-backup:
+    profiles: ["server-only"]
+
 volumes:
   golf_localdb:

@@ -3,10 +3,10 @@
   Copies the production database into the local Docker Postgres (golf_db).
 
 .DESCRIPTION
-  1. Connects to the production server via SSH, reads DATABASE_URL from the
-     running API container and creates a dump with pg_dump (in a temporary
-     Docker container on the server, so nothing has to be installed there).
-     The company network does not need access to Neon - only SSH to the server.
+  1. Connects to the production server via SSH and creates a dump with
+     pg_dump from the database container golf_db (or, on older setups, from
+     Neon via the API's DATABASE_URL in a temporary Docker container).
+     Only SSH to the server is needed.
   2. Downloads the dump via scp and deletes it on the server.
   3. Replaces the local database with the dump and restarts the local stack.
 
@@ -67,20 +67,27 @@ if (-not $SkipDownload) {
   # --- 1. Create dump on the production server --------------------------------
   Step "Creating dump on $Server (read-only) ..."
 
-  # Runs on the server (bash). Uses the direct (non-pooler) Neon endpoint,
-  # because pg_dump does not work reliably through the connection pooler.
+  # Runs on the server (bash). Since 17.12.2026 production runs in the
+  # container golf_db on the server; older setups still read from Neon via
+  # DATABASE_URL (direct endpoint, because pg_dump does not work reliably
+  # through the connection pooler).
   $remoteScript = @"
 set -e
-URL=`$(docker exec $ApiContainer printenv DATABASE_URL)
-if [ -z "`$URL" ]; then echo "DATABASE_URL not found in container $ApiContainer" >&2; exit 1; fi
-URL=`$(printf '%s' "`$URL" | sed 's/-pooler\././')
-VERSION=`$(docker run --rm -e PGURL="`$URL" postgres:17-alpine sh -c 'psql "`$PGURL" -Atc "show server_version_num"')
-MAJOR=`$((VERSION / 10000))
-echo "Production database: PostgreSQL `$MAJOR"
-if [ "`$MAJOR" -gt 17 ]; then echo "PostgreSQL `$MAJOR is newer than the local postgres:17 image - update docker-compose.localdb.yml" >&2; exit 1; fi
 umask 077
 rm -f $remoteDump
-docker run --rm -e PGURL="`$URL" -v /tmp:/out postgres:17-alpine sh -c 'pg_dump --no-owner --no-acl --format=custom --file=/out/challengepoint-prod.dump "`$PGURL"'
+if docker ps --format '{{.Names}}' | grep -qx golf_db; then
+  echo "Production database: container golf_db on the server"
+  docker exec golf_db sh -c 'pg_dump -U "`$POSTGRES_USER" -d "`$POSTGRES_DB" --no-owner --no-acl --format=custom' > $remoteDump
+else
+  URL=`$(docker exec $ApiContainer printenv DATABASE_URL)
+  if [ -z "`$URL" ]; then echo "DATABASE_URL not found in container $ApiContainer" >&2; exit 1; fi
+  URL=`$(printf '%s' "`$URL" | sed 's/-pooler\././')
+  VERSION=`$(docker run --rm -e PGURL="`$URL" postgres:17-alpine sh -c 'psql "`$PGURL" -Atc "show server_version_num"')
+  MAJOR=`$((VERSION / 10000))
+  echo "Production database: PostgreSQL `$MAJOR (Neon)"
+  if [ "`$MAJOR" -gt 17 ]; then echo "PostgreSQL `$MAJOR is newer than the local postgres:17 image - update docker-compose.localdb.yml" >&2; exit 1; fi
+  docker run --rm -e PGURL="`$URL" -v /tmp:/out postgres:17-alpine sh -c 'pg_dump --no-owner --no-acl --format=custom --file=/out/challengepoint-prod.dump "`$PGURL"'
+fi
 chmod 600 $remoteDump
 ls -lh $remoteDump | awk '{print "Dump size: " `$5}'
 "@
