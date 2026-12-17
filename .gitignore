@@ -11,3 +11,6 @@ coverage
 # Prisma generated clients
 packages/db/generated/
 apps/web/prisma/generated/
+
+# Database dumps on the server (personal data – never commit)
+backups/

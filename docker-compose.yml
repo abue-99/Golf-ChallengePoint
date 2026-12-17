@@ -1,5 +1,58 @@
 
 services:
+  # PostgreSQL on this server (moved from Neon us-east-1 on 2026-12-17).
+  # Not published on a host port: only api/web reach it through the
+  # compose network. Sized for the shared 4 GB server.
+  db:
+    image: postgres:17-alpine
+    container_name: golf_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-golf}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      POSTGRES_DB: ${POSTGRES_DB:-challengepoint}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - effective_cache_size=512MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=40
+    volumes:
+      - golf_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # Nightly dump of the database into ./backups (keeps BACKUP_KEEP_DAYS days).
+  # Copy ./backups to another machine/storage box for off-site safety.
+  db-backup:
+    image: postgres:17-alpine
+    container_name: golf_db_backup
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-golf}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-}
+      PGDATABASE: ${POSTGRES_DB:-challengepoint}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      # 02:30 UTC = 03:30 Berlin (winter time)
+      BACKUP_AT_UTC_MINUTES: 150
+    volumes:
+      - ./backups:/backups
+      - ./scripts/server/db-backup-loop.sh:/db-backup-loop.sh:ro
+    entrypoint: ["sh", "/db-backup-loop.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+
   api:
     image: ghcr.io/abue-99/golf-api:latest
     build:
@@ -32,6 +85,9 @@ services:
       VIDEO_MAX_MB: ${VIDEO_MAX_MB:-500}
     volumes:
       - videos:/data/videos
+    depends_on:
+      db:
+        condition: service_healthy
     restart: unless-stopped
 
   web:
@@ -78,6 +134,7 @@ volumes:
   caddy_data:
   caddy_config:
   videos:
+  golf_pgdata:
 
 networks:
   default:
