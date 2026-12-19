@@ -137,6 +137,8 @@ model User {
   weeklyLoadLimit Int?
   /// DGV development stage S1–S7 (set by a linked coach)
   developmentStage String?
+  /// Coaches/admins: "PLAYER" = use the app as a player (own missions, rounds …)
+  viewAs           String?
   /// Player's weekly goal in practice days (1–7); null = default (3).
   weeklyGoalDays  Int?
   /// Coach home: activity feed entries up to this time count as seen.

@@ -9,16 +9,20 @@ import { MissionHost } from './game/MissionPlayer';
 import { useUnreadMessages } from '@/lib/messages';
 import { Users, Route as RouteIcon } from 'lucide-react';
 import type { ReactNode } from "react";
+import type { AppView } from './ViewSwitch';
 import { defaultNavItems } from './sidebar';
 
 export default function HeaderAndSidebarLayout({
   children,
   user,
   role,
+  view,
 }: {
   children: ReactNode;
   user: { firstName: string; lastName: string; email?: string; profileImage?: string };
   role?: string;
+  /** Coaches: current view (coach or own player app). */
+  view?: AppView;
 }) {
  const [expanded,setExpanded]=useState(false);
  useEffect(() => {
@@ -56,7 +60,7 @@ export default function HeaderAndSidebarLayout({
 
  return (
   <div className='flex flex-col h-[100dvh]'>
-    <Header user={user} onToggleSidebar={() => setExpanded(p => !p)} />
+    <Header user={user} view={view} onToggleSidebar={() => setExpanded(p => !p)} />
     <div className='flex flex-row flex-1 overflow-hidden'>
       {/* Desktop sidebar – hidden on mobile */}
       <div className="hidden md:block">

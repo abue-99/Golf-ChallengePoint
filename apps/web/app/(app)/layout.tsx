@@ -45,6 +45,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     <HeaderAndSidebarLayout
       user={{ firstName: user.firstName ?? "", lastName: user.lastName ?? "", email: user.email ?? "", profileImage: user.profileImage ?? undefined }}
       role={user.role ?? "PLAYER"}
+      view={user.canSwitchView ? (user.view === "PLAYER" ? "PLAYER" : "COACH") : undefined}
     >
       {children}
     </HeaderAndSidebarLayout>

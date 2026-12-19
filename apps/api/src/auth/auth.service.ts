@@ -2,12 +2,15 @@ import {
   Injectable,
   UnauthorizedException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { SignupDto } from './dto/signup.dto';
+import type { Role } from '@challengepoint/db';
+import { canSwitchView, effectiveRole } from './view-mode';
 import { AuthenticatedUser } from './jwt.strategy';
 import {
   InvalidCredentialsException,
@@ -88,20 +91,34 @@ export class AuthService {
       data: { lastLogin: new Date() },
     });
 
+    const role = effectiveRole(user);
     const accessToken = this.generateAccessToken(
       user.id,
       user.email,
+      role,
       user.role,
     );
 
     return {
       accessToken,
-      user: { id: user.id, email: user.email, role: user.role },
+      user: { id: user.id, email: user.email, role: role as Role },
     };
   }
 
-  generateAccessToken(userId: string, email: string, role: string): string {
-    const payload = { sub: userId, email, role };
+  /**
+   * `role` is the role the app uses now; `realRole` is set when a coach
+   * uses the player view (see view-mode.ts).
+   */
+  generateAccessToken(
+    userId: string,
+    email: string,
+    role: string,
+    realRole?: string,
+  ): string {
+    const payload =
+      realRole && realRole !== role
+        ? { sub: userId, email, role, realRole }
+        : { sub: userId, email, role };
     return this.jwtService.sign(payload, {
       secret: process.env.ACCESS_SECRET ?? 'fallback-access-secret',
       expiresIn: (process.env.ACCESS_TOKEN_EXPIRY ??
@@ -120,7 +137,9 @@ export class AuthService {
     );
   }
 
-  async validateRefreshToken(token: string): Promise<AuthenticatedUser> {
+  async validateRefreshToken(
+    token: string,
+  ): Promise<AuthenticatedUser & { realRole: Role }> {
     try {
       const payload = this.jwtService.verify<{ sub: string }>(token, {
         secret: process.env.REFRESH_SECRET ?? 'fallback-refresh-secret',
@@ -134,7 +153,12 @@ export class AuthService {
         throw new InvalidTokenException();
       }
 
-      return { id: user.id, email: user.email, role: user.role };
+      return {
+        id: user.id,
+        email: user.email,
+        role: effectiveRole(user) as Role,
+        realRole: user.role,
+      };
     } catch {
       throw new UnauthorizedException({
         statusCode: 401,
@@ -159,6 +183,7 @@ export class AuthService {
         country: true,
         createdAt: true,
         lastLogin: true,
+        viewAs: true,
       },
     });
 
@@ -169,7 +194,55 @@ export class AuthService {
       });
     }
 
-    return user;
+    const { viewAs, ...rest } = user;
+    return {
+      ...rest,
+      // The role the app works with; coaches in the player view get PLAYER.
+      role: effectiveRole(user) as Role,
+      realRole: user.role,
+      canSwitchView: canSwitchView(user.role),
+      view:
+        effectiveRole({ role: user.role, viewAs }) === 'PLAYER' &&
+        canSwitchView(user.role)
+          ? ('PLAYER' as const)
+          : ('COACH' as const),
+    };
+  }
+
+  /**
+   * Coach ↔ player view. Checks the real role in the database and returns
+   * a new access token with the role for the chosen view.
+   */
+  async switchView(userId: string, view: unknown) {
+    if (view !== 'PLAYER' && view !== 'COACH') {
+      throw new BadRequestException('View must be PLAYER or COACH');
+    }
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, role: true },
+    });
+    if (!user) {
+      throw new UnauthorizedException({
+        statusCode: 401,
+        message: 'User not found',
+      });
+    }
+    if (!canSwitchView(user.role)) {
+      throw new ForbiddenException('Only coaches can switch the view');
+    }
+    const viewAs = view === 'PLAYER' ? 'PLAYER' : null;
+    await this.prisma.user.update({ where: { id: userId }, data: { viewAs } });
+    const role = effectiveRole({ role: user.role, viewAs });
+    return {
+      accessToken: this.generateAccessToken(
+        user.id,
+        user.email,
+        role,
+        user.role,
+      ),
+      role,
+      view,
+    };
   }
 
   async changePassword(

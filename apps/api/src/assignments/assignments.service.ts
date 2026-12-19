@@ -265,7 +265,10 @@ export class AssignmentsService {
         );
       }
       playerId = data.playerId;
-      if (role !== 'ADMIN') await this.assertCoachPlayerLink(coachId, playerId);
+      // A coach may also give a lesson to himself (player view).
+      if (role !== 'ADMIN' && playerId !== coachId) {
+        await this.assertCoachPlayerLink(coachId, playerId);
+      }
       sourceType = sourceType ?? AssignmentSourceType.PLAYER;
       sourceReference = sourceReference ?? playerId;
     } else if (targetType === AssignmentTargetType.TEAM) {

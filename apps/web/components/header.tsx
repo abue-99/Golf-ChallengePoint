@@ -11,13 +11,16 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import ViewSwitch, { type AppView } from "@/components/ViewSwitch";
 
 type HeaderProps = {
   user: { firstName: string; lastName: string; email?: string; profileImage?: string };
   onToggleSidebar?: () => void;
+  /** Set for coaches who can switch between coach and player view. */
+  view?: AppView;
 };
 
-export default function Header({ user, onToggleSidebar }: HeaderProps) {
+export default function Header({ user, onToggleSidebar, view }: HeaderProps) {
   const router = useRouter();
 
   const initials =
@@ -50,8 +53,9 @@ export default function Header({ user, onToggleSidebar }: HeaderProps) {
         priority
         className="ml-1"
       />
-      <span className="text-lg font-bold">Golf Challenge Point</span>
-      <div className="ml-auto flex items-center gap-2">
+      <span className="min-w-0 truncate text-lg font-bold">Golf Challenge Point</span>
+      <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+        {view ? <ViewSwitch view={view} /> : null}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button

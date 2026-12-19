@@ -303,9 +303,10 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
   ): Promise<GameOutcome & { state: GameState | null }> {
     const user = await this.prisma.user.findUnique({
       where: { id: playerId },
-      select: { id: true, role: true },
+      select: { id: true, role: true, viewAs: true },
     });
-    if (!user || user.role !== 'PLAYER') {
+    // Coaches who use the player view play the game for themselves.
+    if (!user || (user.role !== 'PLAYER' && user.viewAs !== 'PLAYER')) {
       return {
         xpGained: 0,
         levelBefore: 1,

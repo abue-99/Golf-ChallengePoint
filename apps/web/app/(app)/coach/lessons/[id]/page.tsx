@@ -41,6 +41,7 @@ export default function LessonDetailPage() {
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [copying, setCopying] = useState(false);
+  const [practising, setPractising] = useState(false);
   const [myId, setMyId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -51,6 +52,28 @@ export default function LessonDetailPage() {
       })
       .catch(() => {});
   }, []);
+
+  /** Give the lesson to yourself – it shows up in your player view. */
+  async function handlePractise() {
+    if (!myId) return;
+    setPractising(true);
+    try {
+      const res = await fetch(`/api/coach/players/${encodeURIComponent(myId)}/assignments`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lessonId: id }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.message ?? "Could not add the lesson");
+      }
+      toast.success("Added to your missions – switch to the Player view to start it.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not add the lesson");
+    } finally {
+      setPractising(false);
+    }
+  }
 
   async function handleCopy() {
     setCopying(true);
@@ -152,6 +175,18 @@ export default function LessonDetailPage() {
           </h1>
         </div>
         <div className="flex items-center gap-2">
+          {!editing && myId ? (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={practising}
+              onClick={() => void handlePractise()}
+              title="Add this lesson to your own missions (Player view)"
+            >
+              <Play className="mr-1.5 h-4 w-4" />
+              {practising ? "Adding…" : "Practise myself"}
+            </Button>
+          ) : null}
           {!editing && myId && lesson.coachId !== myId ? (
             <Button
               variant="outline"

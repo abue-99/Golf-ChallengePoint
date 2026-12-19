@@ -86,6 +86,7 @@ export class AuthController {
       user.id,
       user.email,
       user.role,
+      user.realRole,
     );
 
     const newRefreshToken = this.authService.generateRefreshToken(user.id);
@@ -109,6 +110,17 @@ export class AuthController {
       sameSite: 'strict',
     });
     return { message: 'Logged out successfully' };
+  }
+
+  /** Coach ↔ player view: POST /auth/view { view: 'PLAYER' | 'COACH' }. */
+  @Post('view')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  switchView(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: { view?: string },
+  ) {
+    return this.authService.switchView(user.id, body?.view);
   }
 
   @Get('me')

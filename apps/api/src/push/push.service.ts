@@ -118,7 +118,7 @@ export class PushService {
     const [user, devices] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
-        select: { notificationPrefs: true, role: true },
+        select: { notificationPrefs: true, role: true, viewAs: true },
       }),
       this.prisma.pushSubscription.count({ where: { userId } }),
     ]);
@@ -128,7 +128,7 @@ export class PushService {
       prefs: resolvePrefs(user?.notificationPrefs),
       kinds: Object.entries(PUSH_KINDS)
         .filter(([key]) =>
-          user?.role === 'PLAYER'
+          user?.role === 'PLAYER' || user?.viewAs === 'PLAYER'
             ? !COACH_ONLY.includes(key as PushKind)
             : !PLAYER_ONLY.includes(key as PushKind),
         )
