@@ -4,13 +4,23 @@ import { useState, useEffect, Suspense } from 'react';
 import Header from './header';
 import Sidebar from './sidebar';
 import BottomNav from './BottomNav';
-import { ListTodo, Home, Settings, BookOpen, User, CalendarDays, MessageCircle } from 'lucide-react';
+import { ListTodo, Home, Settings, BookOpen, User, CalendarDays, MessageCircle, GraduationCap } from 'lucide-react';
 import { MissionHost } from './game/MissionPlayer';
 import { useUnreadMessages } from '@/lib/messages';
 import { Users, Route as RouteIcon } from 'lucide-react';
 import type { ReactNode } from "react";
 import type { AppView } from './ViewSwitch';
 import { defaultNavItems } from './sidebar';
+
+const playerHome = { href: '/dashboard', icon: Home, label: 'Home', alsoActive: ['/player/team'] };
+const playerTodos = { href: '/todos', icon: ListTodo, label: 'To-dos' };
+const playerLessons = { href: '/player/lessons', icon: GraduationCap, label: 'Lessons', alsoActive: ['/player/queue'] };
+const playerJourneys = {
+  href: '/player',
+  icon: RouteIcon,
+  label: 'Journeys',
+  exclude: ['/player/team', '/player/lessons', '/player/queue'],
+};
 
 export default function HeaderAndSidebarLayout({
   children,
@@ -50,13 +60,21 @@ export default function HeaderAndSidebarLayout({
      ]
    : role === 'PLAYER'
    ? [
-       { href: '/dashboard', icon: Home, label: 'Home', alsoActive: ['/player/team', '/todos'] },
-       { href: '/player', icon: RouteIcon, label: 'Journeys', exclude: ['/player/team'] },
+       playerHome,
+       playerTodos,
+       playerLessons,
+       playerJourneys,
        { href: '/calendar', icon: CalendarDays, label: 'Calendar' },
        { href: '/messages', icon: MessageCircle, label: 'Chat', badge: unreadCount },
        { href: '/me', icon: User, label: 'Me', alsoActive: ['/settings', '/rounds', '/videos'] },
      ]
    : defaultNavItems;
+ // Players on the phone: Home sits in the middle of the tab bar,
+ // their own to-dos and lessons on the left, everything else on the right.
+ const mobileNavItems =
+   role === 'PLAYER'
+     ? [navItems[1], navItems[2], navItems[3], navItems[0], ...navItems.slice(4)]
+     : navItems;
 
  return (
   <div className='flex flex-col h-[100dvh]'>
@@ -89,7 +107,7 @@ export default function HeaderAndSidebarLayout({
     </div>
 
     {/* Mobile bottom tab bar */}
-    <BottomNav navItems={navItems} />
+    <BottomNav navItems={mobileNavItems} />
     {role === 'PLAYER' ? (
       <Suspense fallback={null}>
         <MissionHost />

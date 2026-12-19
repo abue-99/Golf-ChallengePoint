@@ -22,8 +22,10 @@ function activeHref(pathname: string, items: NavItem[]) {
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 }
 
-const itemClass = (active: boolean) =>
-  `flex-1 flex flex-col items-center justify-center py-2 gap-0.5 text-xs transition-colors ${
+const itemClass = (active: boolean, compact = false) =>
+  `flex-1 min-w-0 flex flex-col items-center justify-center py-2 gap-0.5 ${
+    compact ? "text-[10px]" : "text-xs"
+  } transition-colors ${
     active
       ? "text-[var(--golf-primary)] font-semibold"
       : "text-gray-500 hover:text-gray-700"
@@ -35,6 +37,8 @@ export default function BottomNav({ navItems }: BottomNavProps) {
   const more = navItems.filter((item) => item.mobile === "more");
   const current = activeHref(pathname, navItems);
   const moreActive = more.some((item) => item.href === current);
+  // Seven tabs on a phone: smaller labels so every word fits.
+  const compact = primary.length + (more.length > 0 ? 1 : 0) > 5;
 
   return (
     <nav
@@ -44,7 +48,7 @@ export default function BottomNav({ navItems }: BottomNavProps) {
       {primary.map(({ href, icon: Icon, label, badge }) => {
         const active = href === current;
         return (
-          <Link key={label} href={href} className={itemClass(active)}>
+          <Link key={label} href={href} className={itemClass(active, compact)}>
             <span className="relative">
               <Icon
                 size={22}
@@ -53,14 +57,14 @@ export default function BottomNav({ navItems }: BottomNavProps) {
               />
               <NavBadge count={badge} />
             </span>
-            <span className="leading-none">{label}</span>
+            <span className="max-w-full truncate leading-none">{label}</span>
           </Link>
         );
       })}
       {more.length > 0 ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button type="button" className={itemClass(moreActive)}>
+            <button type="button" className={itemClass(moreActive, compact)}>
               <MoreHorizontal
                 size={22}
                 className={moreActive ? "text-[var(--golf-primary)]" : "text-gray-500"}

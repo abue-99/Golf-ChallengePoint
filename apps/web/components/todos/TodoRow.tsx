@@ -137,7 +137,7 @@ export default function TodoRow({
           }
         />
       ) : (
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center">
+        <span className="flex h-11 min-w-11 shrink-0 items-center justify-center">
           <span
             className={cn(
               "rounded-full px-1.5 py-0.5 text-[10px] font-bold",

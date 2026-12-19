@@ -43,6 +43,7 @@ import type {
   CalendarEventExtendedProps,
 } from "@/types/calendar";
 import AttendanceButtons from "./AttendanceButtons";
+import MonthWithDay from "./player-calendar/MonthWithDay";
 import {
   OccurrenceChangeBadge,
   OccurrenceChangeNote,
@@ -549,9 +550,8 @@ export default function PlayerCalendarView({
     [editable],
   );
 
-  const handleEventClick = useCallback(
-    (arg: EventClickArg) => {
-      const activity = arg.event.extendedProps as CalendarEventExtendedProps;
+  const openActivity = useCallback(
+    (activity: CalendarEventExtendedProps) => {
       if (activity.type === "practice-slot" && editable) {
         const slot = calendarData.slots.find(
           (item) => item.id === activity.sourceId,
@@ -586,6 +586,18 @@ export default function PlayerCalendarView({
     },
     [availabilityBlocks, calendarData.slots, editable],
   );
+
+  const handleEventClick = useCallback(
+    (arg: EventClickArg) =>
+      openActivity(arg.event.extendedProps as CalendarEventExtendedProps),
+    [openActivity],
+  );
+
+  const handleAddSlotForDay = useCallback((day: string) => {
+    setEditTarget(null);
+    setSelectedDate(day);
+    setDialogOpen(true);
+  }, []);
 
   const handleSlotSubmit = useCallback(
     async (data: PracticeSlotFormData) => {
@@ -797,7 +809,7 @@ export default function PlayerCalendarView({
                   <p className="text-sm font-semibold text-slate-800">
                     Unified Calendar
                   </p>
-                  <p className="text-sm text-slate-500">
+                  <p className="hidden text-sm text-slate-500 sm:block">
                     Views for sessions, events, and so on.
                   </p>
                 </div>
@@ -909,6 +921,13 @@ export default function PlayerCalendarView({
                   )}
                 </div>
               </div>
+            ) : activeView === "month" ? (
+              <MonthWithDay
+                activities={calendarData.activities}
+                timeZone={resolvedTimeZone}
+                onOpen={openActivity}
+                onAddSlot={editable ? handleAddSlotForDay : undefined}
+              />
             ) : (
               <div className="p-3 [&_.fc-button]:!h-9 [&_.fc-button]:!rounded-md [&_.fc-button]:!px-3 [&_.fc-button]:!text-sm [&_.fc-button-primary]:!bg-green-600 [&_.fc-button-primary]:!border-green-700 [&_.fc-button-primary.fc-button-active]:!bg-green-800">
                 {isTimeGridView ? (
@@ -975,7 +994,10 @@ export default function PlayerCalendarView({
 
           {editable ? (
             <p className="text-xs text-muted-foreground">
-              Click any empty date to create a practice slot. Click an
+              {activeView === "month"
+                ? "Tap a day to see its to-dos and lessons. Use Practice to plan a slot on that day."
+                : "Click any empty date to create a practice slot."}{" "}
+              Click an
               unavailable item to edit school, work, holiday, or travel
               conflicts.
             </p>
