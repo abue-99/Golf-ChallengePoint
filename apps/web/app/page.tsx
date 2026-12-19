@@ -13,7 +13,8 @@ export default function WelcomePage() {
       {/* Header */}
       <header className="flex items-center bg-green-700 text-white h-14 px-4 gap-4 shadow-md flex-shrink-0" style={{ paddingTop: "env(safe-area-inset-top)" }}>
         <Image
-          src="/GolfChallengePoint_Logo_Inv_48x48.png"
+          src="/logo-mark.svg"
+        unoptimized
           alt="Golf Challenge Point"
           width={40}
           height={40}

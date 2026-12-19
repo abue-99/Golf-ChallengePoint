@@ -42,7 +42,8 @@ export default function Header({ user, onToggleSidebar }: HeaderProps) {
         </button>
       )}
       <Image
-        src="/GolfChallengePoint_Logo_Inv_48x48.png"
+        src="/logo-mark.svg"
+        unoptimized
         alt="Golf Challenge Point Logo"
         width={40}
         height={40}
