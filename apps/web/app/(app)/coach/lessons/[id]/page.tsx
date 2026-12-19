@@ -67,7 +67,7 @@ export default function LessonDetailPage() {
         const data = await res.json().catch(() => null);
         throw new Error(data?.message ?? "Could not add the lesson");
       }
-      toast.success("Added to your missions – switch to the Player view to start it.");
+      toast.success("Added to your lessons – switch to the Player view to start it.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not add the lesson");
     } finally {
@@ -181,7 +181,7 @@ export default function LessonDetailPage() {
               size="sm"
               disabled={practising}
               onClick={() => void handlePractise()}
-              title="Add this lesson to your own missions (Player view)"
+              title="Add this lesson to your own lessons (Player view)"
             >
               <Play className="mr-1.5 h-4 w-4" />
               {practising ? "Adding…" : "Practise myself"}

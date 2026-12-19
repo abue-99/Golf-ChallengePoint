@@ -349,7 +349,7 @@ export function PlayerDetails({
             <CoachNotes playerId={player.id} timeZone={timeZone} onChanged={onChanged} />
           </Section>
 
-          <Section title="Missions · all coaches">
+          <Section title="Lessons · all coaches">
             <AssignedWork playerId={player.id} />
           </Section>
 

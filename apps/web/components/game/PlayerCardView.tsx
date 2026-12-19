@@ -203,7 +203,7 @@ export function SkillRadar({
       </svg>
       {!rated ? (
         <p className="text-center text-sm text-slate-500">
-          No ratings yet – complete missions and get coach reviews.
+          No ratings yet – complete lessons and get coach reviews.
         </p>
       ) : null}
     </div>
@@ -264,7 +264,7 @@ export function AttributeList({
             <p className="mt-0.5 text-[11px] text-slate-400">
               {attribute.score === null
                 ? "Not rated yet"
-                : `${attribute.completed} mission${attribute.completed === 1 ? "" : "s"} · ${attribute.samples} rating${attribute.samples === 1 ? "" : "s"}`}
+                : `${attribute.completed} lesson${attribute.completed === 1 ? "" : "s"} · ${attribute.samples} rating${attribute.samples === 1 ? "" : "s"}`}
             </p>
           </li>
         );

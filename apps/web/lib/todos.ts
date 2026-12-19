@@ -190,7 +190,7 @@ export const KIND_META: Record<
   event: { emoji: "📣", label: "Event", tint: "bg-cyan-50 text-cyan-800" },
   mission: {
     emoji: "🎯",
-    label: "Mission",
+    label: "Lesson",
     tint: "bg-violet-50 text-violet-800",
   },
   question: {

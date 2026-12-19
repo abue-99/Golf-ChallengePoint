@@ -467,7 +467,7 @@ export default function LessonForm({
             />
           </div>
           <div className="sm:col-span-2">
-            <FieldLabel>Measurable goal (mission score)</FieldLabel>
+            <FieldLabel>Measurable goal (lesson score)</FieldLabel>
             <div className="flex items-center gap-2 text-sm text-slate-600">
               <input
                 type="number"
@@ -500,7 +500,7 @@ export default function LessonForm({
           </div>
           {form.structure.sections.length ? (
             <p className="text-xs text-slate-500 sm:col-span-2">
-              The mission checklist is built from the parts of the lesson
+              The checklist the player ticks off is built from the parts of the lesson
               (see Structure below).
             </p>
           ) : (
@@ -511,7 +511,7 @@ export default function LessonForm({
               className={textareaClass(false)}
               value={form.plannedExercises}
               onChange={(e) => set("plannedExercises", e.target.value)}
-              placeholder="One exercise per line – the player ticks them off in the mission"
+              placeholder="One exercise per line – the player ticks them off in the lesson"
             />
           </div>
           )}

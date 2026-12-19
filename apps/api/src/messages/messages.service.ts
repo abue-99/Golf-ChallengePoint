@@ -525,7 +525,7 @@ export class MessagesService {
       : null;
     // A link alone gets a short text, so lists and pushes read well.
     if (!body) {
-      body = ref?.refType === 'video' ? 'Shared a video' : 'Shared a mission';
+      body = ref?.refType === 'video' ? 'Shared a video' : 'Shared a lesson';
     }
     // Only coaches ask questions that wait for an answer.
     const isQuestion = isCoachRole(role) && input.isQuestion === true;

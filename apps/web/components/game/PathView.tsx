@@ -32,7 +32,7 @@ export default function PathView() {
   if (!data) {
     return (
       <p className="mx-auto max-w-lg rounded-2xl bg-rose-50 p-4 text-sm text-rose-800">
-        {error ?? "Missions could not be loaded."}{" "}
+        {error ?? "Lessons could not be loaded."}{" "}
         <button className="underline" onClick={() => void reload()}>
           Try again
         </button>
@@ -55,10 +55,10 @@ export default function PathView() {
     <div className="mx-auto max-w-lg space-y-6 pb-6">
       <header className="px-1">
         <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-          My path
+          My journeys
         </h1>
         <p className="text-sm text-slate-500">
-          Play your missions step by step. Every mission earns XP.
+          Play your journeys step by step. Every lesson earns XP.
         </p>
       </header>
 
@@ -67,9 +67,9 @@ export default function PathView() {
       {nothing ? (
         <div className="rounded-3xl border-2 border-dashed border-slate-200 bg-white p-8 text-center">
           <p className="text-4xl">⛳</p>
-          <p className="mt-2 font-bold text-slate-800">No missions yet</p>
+          <p className="mt-2 font-bold text-slate-800">No lessons yet</p>
           <p className="mt-1 text-sm text-slate-500">
-            As soon as your coach sends you a mission or a journey, it shows up
+            As soon as your coach sends you a lesson or a journey, it shows up
             here.
           </p>
         </div>
@@ -81,7 +81,7 @@ export default function PathView() {
 
       {openSide.length > 0 ? (
         <section>
-          <SectionTitle>Side missions</SectionTitle>
+          <SectionTitle>Single lessons</SectionTitle>
           <ul className="space-y-2">
             {openSide.map((mission) => (
               <MissionRow key={mission.id} mission={mission} />
@@ -97,7 +97,7 @@ export default function PathView() {
             onClick={() => setShowDone((value) => !value)}
             className="mb-2 flex min-h-11 w-full items-center justify-between px-1 text-xs font-bold uppercase tracking-wider text-slate-500"
           >
-            Completed side missions ({doneSide.length})
+            Completed single lessons ({doneSide.length})
             <ChevronDown
               className={cn(
                 "h-4 w-4 transition-transform",

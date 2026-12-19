@@ -243,7 +243,7 @@ export function MissionPlayer({
       emitGameChanged();
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "Could not start the mission",
+        err instanceof Error ? err.message : "Could not start the lesson",
       );
     } finally {
       setBusy(false);
@@ -283,7 +283,7 @@ export function MissionPlayer({
         .catch(() => null);
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "Could not complete the mission",
+        err instanceof Error ? err.message : "Could not complete the lesson",
       );
     } finally {
       setBusy(false);
@@ -292,7 +292,7 @@ export function MissionPlayer({
 
   if (failed) {
     return (
-      <Overlay onClose={onClose} label="Mission" className="bg-white">
+      <Overlay onClose={onClose} label="Lesson" className="bg-white">
         <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
           <p className="text-slate-700">{failed}</p>
           <button
@@ -308,7 +308,7 @@ export function MissionPlayer({
 
   if (!mission) {
     return (
-      <Overlay onClose={onClose} label="Mission" className="bg-slate-950/80">
+      <Overlay onClose={onClose} label="Lesson" className="bg-slate-950/80">
         <div className="flex h-full items-center justify-center text-white">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
@@ -573,7 +573,7 @@ export function MissionPlayer({
             mission.locked ? (
               <p className="flex h-14 items-center justify-center gap-2 text-sm font-semibold text-slate-500">
                 <Lock className="h-4 w-4" /> Finish the step before to unlock
-                this mission
+                this lesson
               </p>
             ) : (
               <div className="flex gap-2">
@@ -605,7 +605,7 @@ export function MissionPlayer({
                     ? "Play again"
                     : mission.status === "PENDING"
                       ? "Accept & play"
-                      : "Start mission"}
+                      : "Start lesson"}
                 </button>
               </div>
             )
@@ -629,7 +629,7 @@ export function MissionPlayer({
               ) : (
                 <Trophy className="h-5 w-5" />
               )}
-              Complete mission
+              Complete lesson
             </button>
           )}
         </div>
@@ -832,7 +832,7 @@ function Brief({ mission }: { mission: Mission }) {
       {mission.lesson.trainingObjective ? (
         <div className="rounded-2xl bg-white p-4 shadow-sm">
           <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-            Mission
+            Goal
           </p>
           <p className="mt-1 text-base font-semibold text-slate-900">
             {mission.lesson.trainingObjective}
@@ -961,7 +961,7 @@ export function Celebration({
   return (
     <Overlay
       onClose={onClose}
-      label="Mission complete"
+      label="Lesson complete"
       className="bg-gradient-to-b from-emerald-700 via-emerald-800 to-slate-950 text-white"
     >
       <Confetti pieces={levelUp ? 90 : 60} />
@@ -973,7 +973,7 @@ export function Celebration({
         }}
       >
         <p className="game-rise text-sm font-bold uppercase tracking-[0.3em] text-emerald-200">
-          Mission complete
+          Lesson complete
         </p>
         <h1 className="game-rise mt-2 text-3xl font-extrabold">
           {result.mission.lesson.name}
@@ -1066,7 +1066,7 @@ export function Celebration({
         {result.unlocked && step >= 3 ? (
           <div className="game-rise mt-6 w-full max-w-sm rounded-2xl border border-white/20 p-4 text-left">
             <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-200">
-              🔓 New mission unlocked
+              🔓 New lesson unlocked
             </p>
             <p className="font-bold">{result.unlocked.name}</p>
           </div>
@@ -1079,7 +1079,7 @@ export function Celebration({
               onClick={onNext}
               className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-amber-400 text-lg font-extrabold uppercase tracking-wide text-amber-950"
             >
-              <Play className="h-5 w-5 fill-amber-950" /> Next mission
+              <Play className="h-5 w-5 fill-amber-950" /> Next lesson
             </button>
           ) : null}
           <button

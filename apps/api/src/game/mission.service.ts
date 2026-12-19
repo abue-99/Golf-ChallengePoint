@@ -146,7 +146,7 @@ export class MissionService {
       where: { id: assignmentId },
       select: { ...MISSION_SELECT, block: { select: { planId: true } } },
     });
-    if (!row) throw new NotFoundException('Mission not found');
+    if (!row) throw new NotFoundException('Lesson not found');
     const own =
       (row.targetType === AssignmentTargetType.PLAYER &&
         row.playerId === playerId) ||
@@ -156,7 +156,7 @@ export class MissionService {
           where: { teamId: row.teamId, userId: playerId },
           select: { id: true },
         })));
-    if (!own) throw new ForbiddenException('Not your mission');
+    if (!own) throw new ForbiddenException('Not your lesson');
     return row;
   }
 

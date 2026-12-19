@@ -368,35 +368,35 @@ export const BADGES: BadgeDef[] = [
   {
     key: 'first_mission',
     title: 'First Tee',
-    description: 'Complete your first mission',
+    description: 'Complete your first lesson',
     emoji: '⛳',
     progress: (s) => count(s.missions, 1),
   },
   {
     key: 'missions_10',
     title: 'Grinder',
-    description: 'Complete 10 missions',
+    description: 'Complete 10 lessons',
     emoji: '💪',
     progress: (s) => count(s.missions, 10),
   },
   {
     key: 'missions_50',
     title: 'Range Rat',
-    description: 'Complete 50 missions',
+    description: 'Complete 50 lessons',
     emoji: '🏌️',
     progress: (s) => count(s.missions, 50),
   },
   {
     key: 'three_stars',
     title: 'Bullseye',
-    description: 'Earn 3 stars on a mission',
+    description: 'Earn 3 stars on a lesson',
     emoji: '🎯',
     progress: (s) => count(s.threeStarMissions, 1),
   },
   {
     key: 'three_stars_10',
     title: 'Sharpshooter',
-    description: 'Earn 3 stars on 10 missions',
+    description: 'Earn 3 stars on 10 lessons',
     emoji: '🌟',
     progress: (s) => count(s.threeStarMissions, 10),
   },
@@ -410,7 +410,7 @@ export const BADGES: BadgeDef[] = [
   {
     key: 'coach_pick',
     title: "Coach's Pick",
-    description: 'Get a mission picked by your coach',
+    description: 'Get a lesson picked by your coach',
     emoji: '🏅',
     progress: (s) => count(s.coachPicks, 1),
   },
@@ -473,14 +473,14 @@ export const BADGES: BadgeDef[] = [
   {
     key: 'early_bird',
     title: 'Early Bird',
-    description: 'Finish a mission before 8 am',
+    description: 'Finish a lesson before 8 am',
     emoji: '🌅',
     progress: (s) => count(s.earlyBird ? 1 : 0, 1),
   },
   ...FOCUS_AREAS.map((area) => ({
     key: `area_${area.toLowerCase()}`,
     title: `${FOCUS_LABEL[area]} Specialist`,
-    description: `Complete 10 ${FOCUS_LABEL[area].toLowerCase()} missions`,
+    description: `Complete 10 ${FOCUS_LABEL[area].toLowerCase()} lessons`,
     emoji: (
       {
         SETUP: '📐',
@@ -525,14 +525,14 @@ export type QuestDef = {
 const QUESTS: Record<string, QuestDef> = {
   missions_2: {
     key: 'missions_2',
-    title: 'Complete 2 missions',
+    title: 'Complete 2 lessons',
     emoji: '🎯',
     target: 2,
     value: (w) => w.missions,
   },
   three_star: {
     key: 'three_star',
-    title: 'Earn 3 stars on a mission',
+    title: 'Earn 3 stars on a lesson',
     emoji: '⭐',
     target: 1,
     value: (w) => w.threeStars,
@@ -546,7 +546,7 @@ const QUESTS: Record<string, QuestDef> = {
   },
   reflect_2: {
     key: 'reflect_2',
-    title: 'Rate yourself and add a note on 2 missions',
+    title: 'Rate yourself and add a note on 2 lessons',
     emoji: '📝',
     target: 2,
     value: (w) => w.reflections,

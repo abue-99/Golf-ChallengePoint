@@ -851,10 +851,6 @@ export default function CoachRoster({ firstName }: { firstName?: string }) {
         />
       ) : null}
 
-      {data && data.players.length > 0 ? (
-        <ActivityFeedCard onOpenPlayer={(playerId) => openPlayer(playerId)} />
-      ) : null}
-
       <div className="flex items-baseline justify-between pt-1">
         <h2 className="text-lg font-semibold text-[var(--golf-heading)]">My Players</h2>
         <Link
@@ -1038,6 +1034,13 @@ export default function CoachRoster({ firstName }: { firstName?: string }) {
       ) : (
         renderGroups()
       )}
+
+      {/* What the players did – below the player list */}
+      {data && data.players.length > 0 ? (
+        <div className="pt-2">
+          <ActivityFeedCard onOpenPlayer={(playerId) => openPlayer(playerId)} />
+        </div>
+      ) : null}
 
       {selectedPlayer ? (
         <PlayerSidePanel

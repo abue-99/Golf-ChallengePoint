@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Golf ChallengePoint",
     short_name: "ChallengePoint",
-    description: "Your golf missions, streaks and coach feedback.",
+    description: "Your golf lessons, journeys, streaks and coach feedback.",
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",

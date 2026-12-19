@@ -480,7 +480,7 @@ function JourneyHeader({
             Player Mission &amp; Journey
           </p>
           <h1 className="mt-0.5 text-xl font-extrabold tracking-tight">
-            {playerName ? `${playerName}'s Path` : "My Development Path"}
+            {playerName ? `${playerName}'s Journeys` : "My Journeys"}
           </h1>
         </div>
         <div className="flex flex-col items-end gap-1">
@@ -700,7 +700,7 @@ function LessonDetailModal({
         <div className="p-6 space-y-5">
           <div className="rounded-3xl bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 p-5 text-white">
             <p className="text-xs font-semibold uppercase tracking-[0.25em] text-blue-200">
-              Mission Card
+              Lesson card
             </p>
             <h3 className="mt-2 text-xl font-bold leading-tight">
               {assignment.lesson.trainingObjective || assignment.lesson.name}
@@ -883,8 +883,8 @@ function LessonDetailModal({
             {saving
               ? "Saving…"
               : status === "COMPLETED"
-                ? "✅ Complete Mission"
-                : "Save Mission"}
+                ? "✅ Complete Lesson"
+                : "Save Lesson"}
           </Button>
         </div>
       </div>

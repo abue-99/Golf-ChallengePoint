@@ -307,7 +307,7 @@ export default function ActivityFeed({
   const body =
     page.items.length === 0 ? (
       <p className="px-1 py-2 text-sm text-slate-500">
-        Nothing yet. As soon as your players play missions, it shows up here.
+        Nothing yet. As soon as your players play lessons, it shows up here.
       </p>
     ) : (
       <ul className="divide-y divide-slate-100">

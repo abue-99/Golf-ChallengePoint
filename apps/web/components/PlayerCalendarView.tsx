@@ -246,7 +246,7 @@ function ActivityDialog({
             <div className="space-y-3 rounded-2xl border border-blue-100 bg-blue-50/50 p-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-600">
-                  Mission
+                  Lesson
                 </p>
                 <h3 className="mt-1 text-base font-semibold text-slate-900">
                   {activity.lesson?.trainingObjective || activity.title}
@@ -288,7 +288,7 @@ function ActivityDialog({
                   href="/player"
                   className="inline-flex rounded-xl bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700"
                 >
-                  Open mission
+                  Open lesson
                 </Link>
               ) : null}
             </div>
@@ -1015,7 +1015,7 @@ export default function PlayerCalendarView({
               />
               <Legend
                 color="bg-blue-100 border-blue-600"
-                label="Missions and coach assignments"
+                label="Lessons and coach assignments"
               />
               <Legend color="bg-cyan-100 border-cyan-600" label="Team events" />
               <Legend

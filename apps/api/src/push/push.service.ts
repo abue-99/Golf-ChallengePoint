@@ -4,8 +4,8 @@ import { sendWebPush, type VapidKeys } from './web-push';
 
 /** Kinds of push messages; each can be switched off per user. */
 export const PUSH_KINDS = {
-  assignments: { label: 'New missions from your coach', default: true },
-  reviews: { label: 'Coach reviews of your missions', default: true },
+  assignments: { label: 'New lessons from your coach', default: true },
+  reviews: { label: 'Coach reviews of your lessons', default: true },
   schedule: { label: 'Training changes and answer reminders', default: true },
   streak: { label: 'Weekly goal reminder', default: true },
   team: { label: 'Kudos, challenges and league', default: true },
@@ -14,7 +14,7 @@ export const PUSH_KINDS = {
     label: 'Mentions and handover notes from other coaches',
     default: true,
   },
-  activity: { label: 'Missions completed by your players', default: false },
+  activity: { label: 'Lessons completed by your players', default: false },
 } as const;
 export type PushKind = keyof typeof PUSH_KINDS;
 const PLAYER_ONLY: PushKind[] = ['assignments', 'reviews', 'streak', 'team'];

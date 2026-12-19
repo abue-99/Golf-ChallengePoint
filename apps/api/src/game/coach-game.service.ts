@@ -158,7 +158,7 @@ export class CoachGameService {
       select: { firstName: true },
     });
     this.game.notify([assignment.playerId], 'reviews', {
-      title: `${'⭐'.repeat(rating)} ${coach?.firstName ?? 'Your coach'} reviewed your mission`,
+      title: `${'⭐'.repeat(rating)} ${coach?.firstName ?? 'Your coach'} reviewed your lesson`,
       body: comment
         ? `${assignment.lesson.name}: ${comment}`
         : assignment.lesson.name,

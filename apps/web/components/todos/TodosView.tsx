@@ -267,7 +267,7 @@ export default function TodosView() {
                 ["all", "All"],
                 ["todos", "📝 To-dos"],
                 ["training", "👥 Trainings"],
-                ["other", isCoach ? "⭐ Feedback" : "🎯 Missions & questions"],
+                ["other", isCoach ? "⭐ Feedback" : "🎯 Lessons & questions"],
               ] as [Filter, string][]
             ).map(([key, label]) => (
               <button

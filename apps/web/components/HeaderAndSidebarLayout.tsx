@@ -51,7 +51,7 @@ export default function HeaderAndSidebarLayout({
    : role === 'PLAYER'
    ? [
        { href: '/dashboard', icon: Home, label: 'Home', alsoActive: ['/player/team', '/todos'] },
-       { href: '/player', icon: RouteIcon, label: 'Path', exclude: ['/player/team'] },
+       { href: '/player', icon: RouteIcon, label: 'Journeys', exclude: ['/player/team'] },
        { href: '/calendar', icon: CalendarDays, label: 'Calendar' },
        { href: '/messages', icon: MessageCircle, label: 'Chat', badge: unreadCount },
        { href: '/me', icon: User, label: 'Me', alsoActive: ['/settings', '/rounds', '/videos'] },

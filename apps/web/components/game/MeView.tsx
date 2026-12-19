@@ -180,7 +180,7 @@ export default function MeView() {
           <AttributeList card={data.card} />
           <p className="text-xs text-slate-400">
             Skills come only from real results: coach reviews, benchmark tests,
-            mission stars and your self-assessment.
+            lesson stars and your self-assessment.
           </p>
         </div>
       ) : tab === "badges" ? (
@@ -245,7 +245,7 @@ export default function MeView() {
           ))}
           {data.recent.length === 0 ? (
             <p className="text-sm text-slate-500">
-              Nothing yet – play your first mission!
+              Nothing yet – play your first lesson!
             </p>
           ) : null}
         </ul>

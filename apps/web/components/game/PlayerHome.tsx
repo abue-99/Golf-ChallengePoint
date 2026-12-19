@@ -300,7 +300,7 @@ export function GoalSheet({
     <Sheet title="Weekly goal" onClose={onClose}>
       <p className="text-sm text-slate-600">
         How many days a week do you want to practise? A practice day is a
-        completed mission, a ticked calendar session, a team training you joined
+        completed lesson, a ticked calendar session, a team training you joined
         or a challenge score.
       </p>
       <div className="mt-4 grid grid-cols-7 gap-2">
@@ -398,7 +398,16 @@ export function InboxCard({ path }: { path: GamePath }) {
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-extrabold text-slate-900">
-            {count} new {count === 1 ? "mission" : "missions"}
+            {[
+              journeys.length
+                ? `${journeys.length} new ${journeys.length === 1 ? "journey" : "journeys"}`
+                : null,
+              missions.length
+                ? `${missions.length} new ${missions.length === 1 ? "lesson" : "lessons"}`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
           <p className="truncate text-xs text-slate-600">
             from {coaches.join(", ") || "your coach"}
@@ -476,7 +485,7 @@ function NextMissionCard({ path }: { path: GamePath }) {
     return (
       <div className="rounded-3xl border-2 border-dashed border-slate-200 bg-white p-6 text-center">
         <p className="text-3xl">🏆</p>
-        <p className="mt-2 font-bold text-slate-800">All missions done!</p>
+        <p className="mt-2 font-bold text-slate-800">All lessons done!</p>
         <p className="mt-1 text-sm text-slate-500">
           Your coach will send new ones. Meanwhile: post a challenge score or
           hit the range.
@@ -496,11 +505,11 @@ function NextMissionCard({ path }: { path: GamePath }) {
             href="/player"
             className="text-xs font-semibold text-emerald-700"
           >
-            All missions →
+            All journeys →
           </Link>
         }
       >
-        {next.status === "ACTIVE" ? "Continue" : "Next mission"}
+        {next.status === "ACTIVE" ? "Continue" : "Next lesson"}
       </SectionTitle>
       <button
         type="button"
@@ -578,7 +587,7 @@ function ReviewsCard({ missions }: { missions: Mission[] }) {
         <p className="font-extrabold text-slate-900">
           ⭐{" "}
           {missions.length === 1
-            ? "Your coach reviewed a mission"
+            ? "Your coach reviewed a lesson"
             : `${missions.length} new coach reviews`}
         </p>
       </div>
@@ -739,7 +748,7 @@ function CardTeaser({ me }: { me: GameMe }) {
         <p className="font-extrabold text-slate-900">My player card</p>
         <p className="text-xs text-slate-500">
           {me.card.ovr === null
-            ? "Complete missions to get rated"
+            ? "Complete lessons to get rated"
             : `${tier.label} · ${me.card.attributes.filter((a) => a.score !== null).length}/7 skills rated`}
         </p>
         <p className="mt-1 truncate text-lg">

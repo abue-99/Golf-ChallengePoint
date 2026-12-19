@@ -476,7 +476,7 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
         select: { firstName: true, lastName: true },
       });
       this.push.notify([meta.coachId], 'activity', {
-        title: `✅ ${personName(player) || 'A player'} completed a mission`,
+        title: `✅ ${personName(player) || 'A player'} completed a lesson`,
         body: `${row.title ?? ''} ${'⭐'.repeat(meta.stars ?? 0)}`.trim(),
         url: '/dashboard',
         tag: `done-${row.refKey}`,
@@ -1592,10 +1592,10 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
       const what = journey
         ? `journey “${journey.name}”`
         : lesson
-          ? `mission “${lesson.name}”`
-          : 'mission';
+          ? `lesson “${lesson.name}”`
+          : 'lesson';
       this.push.notify(ids, 'assignments', {
-        title: `🎯 New ${journey ? 'journey' : 'mission'} from ${coach?.firstName ?? 'your coach'}`,
+        title: `🎯 New ${journey ? 'journey' : 'lesson'} from ${coach?.firstName ?? 'your coach'}`,
         body: `Your coach sent you the ${what}. Accept it and start playing!`,
         url: '/dashboard',
         tag: `new-${work.journeyId ?? work.lessonId ?? 'work'}`,

@@ -333,7 +333,7 @@ export class TodosService {
           key: `mission:${activity.sourceId}`,
           kind: 'mission',
           title: activity.title,
-          subtitle: 'Mission',
+          subtitle: 'Lesson',
           due: activity.start,
           end: null,
           allDay: false,
@@ -740,7 +740,7 @@ export class TodosService {
           id: mission.id,
           start: null,
           title: mission.lesson.name,
-          subtitle: 'Mission',
+          subtitle: 'Lesson',
         });
       }
       for (const video of videos) {

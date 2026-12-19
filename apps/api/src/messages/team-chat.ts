@@ -301,7 +301,7 @@ export async function resolveRef(
       ((scope.playerId && assignment.playerId === scope.playerId) ||
         (scope.teamId && assignment.teamId === scope.teamId));
     if (!assignment || !allowed)
-      throw new NotFoundException('Mission not found');
+      throw new NotFoundException('Lesson not found');
     return {
       refType: 'assignment',
       refId: id,

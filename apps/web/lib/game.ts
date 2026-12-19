@@ -434,7 +434,7 @@ export const FOCUS_META: Record<
 export function focusMeta(area: string | null | undefined) {
   return (
     (area && FOCUS_META[area]) || {
-      label: area ?? "Mission",
+      label: area ?? "Lesson",
       emoji: "🎯",
       color: "#64748b",
     }

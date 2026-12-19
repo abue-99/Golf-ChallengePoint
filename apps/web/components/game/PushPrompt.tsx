@@ -51,7 +51,7 @@ export default function PushPrompt() {
         <p className="text-slate-300">
           {mode === "install"
             ? "Add the app to your Home Screen (Share → Add to Home Screen) to get notifications."
-            : "Get a push when your coach sends a mission or reviews your work."}
+            : "Get a push when your coach sends a lesson or reviews your work."}
         </p>
         <Link
           href="/settings/notifications"

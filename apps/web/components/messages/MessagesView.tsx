@@ -685,8 +685,8 @@ function ChatThread({
               <button
                 type="button"
                 onClick={() => setPicking(true)}
-                aria-label="Link a mission or video"
-                title="Link a mission or video"
+                aria-label="Link a lesson or video"
+                title="Link a lesson or video"
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200 text-slate-500 hover:bg-slate-50"
               >
                 <Paperclip className="h-4 w-4" />
@@ -834,12 +834,12 @@ function MissionPicker({
     };
   }, [isCoach, playerId]);
   return (
-    <Sheet title="Link a mission or video" onClose={onClose}>
+    <Sheet title="Link a lesson or video" onClose={onClose}>
       {picker.input}
       <div className="mb-3 flex rounded-2xl bg-slate-100 p-1">
         {(
           [
-            ["missions", "🎯 Missions"],
+            ["missions", "🎯 Lessons"],
             ["videos", "🎬 Videos"],
           ] as const
         ).map(([key, label]) => (
@@ -862,7 +862,7 @@ function MissionPicker({
             <Loader2 className="h-4 w-4 animate-spin" /> Loading…
           </p>
         ) : items.length === 0 ? (
-          <p className="text-sm text-slate-500">No missions to link.</p>
+          <p className="text-sm text-slate-500">No lessons to link.</p>
         ) : (
           <ul className="space-y-1.5">
             {items.map((item) => (
@@ -1015,7 +1015,7 @@ function Bubble({
               message.mine ? "bg-white/15 text-white" : "bg-emerald-50 text-emerald-900",
             )}
           >
-            🎯 <span className="min-w-0 flex-1 truncate">{message.refTitle ?? "Mission"}</span>
+            🎯 <span className="min-w-0 flex-1 truncate">{message.refTitle ?? "Lesson"}</span>
             {!isCoach ? <span className="shrink-0 uppercase">Play ›</span> : null}
           </button>
         ) : null}

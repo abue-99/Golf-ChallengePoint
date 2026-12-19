@@ -388,7 +388,7 @@ export default function TodoComposer({
               onClick={() => setLinkPicking(true)}
               className="flex min-h-12 w-full items-center gap-2 rounded-2xl border border-dashed border-slate-300 px-3 text-sm font-semibold text-slate-600"
             >
-              <Link2 className="h-4 w-4" /> Training, event, tournament, mission
+              <Link2 className="h-4 w-4" /> Training, event, tournament, lesson
               or video
             </button>
           )}
