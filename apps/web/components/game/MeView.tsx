@@ -6,8 +6,10 @@ import { useRouter } from "next/navigation";
 import {
   Bell,
   ChevronRight,
+  ClipboardList,
   Flag,
   Flame,
+  Gauge,
   LogOut,
   Target,
   UserRound,
@@ -23,6 +25,7 @@ import {
   type Badge,
 } from "@/lib/game";
 import { ProgressBar, Sheet } from "./bits";
+import DevelopmentCard from "@/components/rtk/DevelopmentCard";
 import { AttributeList, PlayerCardFace, SkillRadar } from "./PlayerCardView";
 import { GoalSheet } from "./PlayerHome";
 
@@ -110,7 +113,42 @@ export default function MeView() {
             <span className="block text-[11px] text-slate-500">Swings for your coach</span>
           </span>
         </Link>
+        <Link
+          href="/tests"
+          className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm"
+        >
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+            <ClipboardList className="h-5 w-5" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-sm font-bold text-slate-900">Tests</span>
+            <span className="block text-[11px] text-slate-500">Athletics & golf</span>
+          </span>
+        </Link>
+        <Link
+          href="/profiles"
+          className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm"
+        >
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-700">
+            <Gauge className="h-5 w-5" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-sm font-bold text-slate-900">Profile</span>
+            <span className="block text-[11px] text-slate-500">Coach assessment</span>
+          </span>
+        </Link>
       </div>
+
+      <details className="group rounded-2xl bg-white p-4 shadow-sm">
+        <summary className="flex min-h-8 cursor-pointer list-none items-center gap-2 text-sm font-bold text-slate-900">
+          <Gauge className="h-4 w-4 text-emerald-700" />
+          <span className="flex-1">My training vs. plan</span>
+          <ChevronRight className="h-4 w-4 text-slate-400 transition group-open:rotate-90" />
+        </summary>
+        <div className="mt-3">
+          <DevelopmentCard compact />
+        </div>
+      </details>
 
       <div className="flex rounded-2xl bg-slate-200/70 p-1">
         {(

@@ -306,6 +306,13 @@ function SummaryGrid({ summary }: { summary: RoundSummary }) {
       <Tile label="Putts / GIR" value={summary.puttsPerGir} />
       <Tile label="Up & down" value={pct(summary.upDownPct)} />
       <Tile label="Sand saves" value={pct(summary.sandSavePct)} />
+      <Tile label="Up & down <30 m" value={pct(summary.upDownShortPct)} />
+      <Tile label="Up & down 30–70 m" value={pct(summary.upDownMidPct)} />
+      <Tile
+        label="Holed 2–4 m"
+        value={pct(summary.birdieRangePct)}
+        hint="birdie range"
+      />
       <Tile label="Birdies" value={summary.birdiesPer18} hint="per 18 holes" />
       <Tile label="Doubles+" value={summary.doublesPer18} hint="per 18 holes" />
       <Tile
@@ -610,8 +617,20 @@ function RoundDetail({
           value={of(round.upDownSaves, round.upDownAttempts)}
         />
         <Line
+          label="Up & down within 30 m"
+          value={of(round.upDownShortSaves, round.upDownShortAttempts)}
+        />
+        <Line
+          label="Up & down 30–70 m"
+          value={of(round.upDownMidSaves, round.upDownMidAttempts)}
+        />
+        <Line
           label="Sand saves"
           value={of(round.sandSaves, round.sandAttempts)}
+        />
+        <Line
+          label="Holed from 2–4 m"
+          value={of(round.birdieRangeHoled, round.birdieRangePutts)}
         />
         <Line label="Penalty strokes" value={round.penalties} />
         <Line label="Conditions" value={round.conditions} />

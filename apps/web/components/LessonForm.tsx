@@ -16,6 +16,9 @@ import {
   type TrainingLesson,
 } from "@/lib/lesson-types";
 import { toast } from "sonner";
+import LessonStructure, {
+  type LessonStructureValue,
+} from "@/components/lessons/LessonStructure";
 
 type FormData = {
   // General
@@ -37,6 +40,8 @@ type FormData = {
   successCriteria: string;
   targetScore: string;
   targetAttempts: string;
+  // DGV framework
+  structure: LessonStructureValue;
 };
 
 const EMPTY: FormData = {
@@ -57,6 +62,13 @@ const EMPTY: FormData = {
   successCriteria: "",
   targetScore: "",
   targetAttempts: "",
+  structure: {
+    trainingType: "",
+    sections: [],
+    variants: [],
+    moduleTags: [],
+    pressureTags: [],
+  },
 };
 
 function lessonToForm(lesson: TrainingLesson): FormData {
@@ -78,6 +90,13 @@ function lessonToForm(lesson: TrainingLesson): FormData {
     successCriteria: lesson.successCriteria ?? "",
     targetScore: lesson.targetScore ? String(lesson.targetScore) : "",
     targetAttempts: lesson.targetAttempts ? String(lesson.targetAttempts) : "",
+    structure: {
+      trainingType: lesson.trainingType ?? "",
+      sections: lesson.sections ?? [],
+      variants: lesson.variants ?? [],
+      moduleTags: lesson.moduleTags ?? [],
+      pressureTags: lesson.pressureTags ?? [],
+    },
   };
 }
 
@@ -100,6 +119,14 @@ function buildPayload(f: FormData) {
     successCriteria: f.successCriteria.trim() || undefined,
     targetScore: f.targetScore ? parseInt(f.targetScore, 10) : null,
     targetAttempts: f.targetAttempts ? parseInt(f.targetAttempts, 10) : null,
+    trainingType: f.structure.trainingType || null,
+    // Parts without a title are dropped; they also build the checklist.
+    sections: f.structure.sections
+      .filter((section) => section.title.trim())
+      .map((section) => ({ ...section, title: section.title.trim() })),
+    variants: f.structure.variants.filter((variant) => variant.text.trim()),
+    moduleTags: f.structure.moduleTags,
+    pressureTags: f.structure.pressureTags,
   };
 }
 
@@ -128,6 +155,11 @@ export default function LessonForm({
   const subSubCapabilities = useMemo(
     () => getSubSubCapabilitiesForFocusArea(form.focusArea, form.subCapability),
     [form.focusArea, form.subCapability]
+  );
+
+  const partMinutes = form.structure.sections.reduce(
+    (sum, section) => sum + (section.minutes || 0),
+    0,
   );
 
   function set<K extends keyof FormData>(key: K, value: FormData[K]) {
@@ -220,6 +252,16 @@ export default function LessonForm({
             {errors.durationMinutes && (
               <FieldError>{errors.durationMinutes}</FieldError>
             )}
+            {partMinutes > 0 &&
+            String(partMinutes) !== form.durationMinutes ? (
+              <button
+                type="button"
+                onClick={() => set("durationMinutes", String(partMinutes))}
+                className="mt-1 text-xs font-semibold text-blue-600"
+              >
+                Use the sum of the parts ({partMinutes} min)
+              </button>
+            ) : null}
           </div>
 
           {/* Focus Area */}
@@ -456,6 +498,12 @@ export default function LessonForm({
               Optional. The player enters the result in the mission; reaching the goal earns 3 stars.
             </p>
           </div>
+          {form.structure.sections.length ? (
+            <p className="text-xs text-slate-500 sm:col-span-2">
+              The mission checklist is built from the parts of the lesson
+              (see Structure below).
+            </p>
+          ) : (
           <div className="sm:col-span-2">
             <FieldLabel>Planned Exercises</FieldLabel>
             <textarea
@@ -466,6 +514,26 @@ export default function LessonForm({
               placeholder="One exercise per line – the player ticks them off in the mission"
             />
           </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* ── Structure (DGV framework) ───────────────────────────────── */}
+      <Card className="border border-gray-200 shadow-sm">
+        <CardHeader className="border-b border-gray-100 pb-3">
+          <CardTitle className="text-base font-semibold text-slate-800">
+            Structure
+          </CardTitle>
+          <p className="text-xs text-slate-500">
+            Training types after the DGV framework: VT warm-up, FTT
+            technique, STT stabilise, SAT adapt to situations, WT compete.
+          </p>
+        </CardHeader>
+        <CardContent className="pt-5">
+          <LessonStructure
+            value={form.structure}
+            onChange={(next) => set("structure", next)}
+          />
         </CardContent>
       </Card>
 

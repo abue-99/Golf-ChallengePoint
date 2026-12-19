@@ -35,6 +35,7 @@ import { FeedbackList } from "@/components/FeedbackList";
 import QuickAssign from "@/components/QuickAssign";
 import PlayerTodosSection from "@/components/todos/PlayerTodosSection";
 import PlayerLoadCard from "@/components/PlayerLoadCard";
+import DevelopmentCard from "@/components/rtk/DevelopmentCard";
 import { useUnreadMessages } from "@/lib/messages";
 import {
   formatMinutes,
@@ -288,6 +289,10 @@ export function PlayerDetails({
               />
             </Section>
           ) : null}
+
+          <Section title="Development (DGV framework)">
+            <DevelopmentCard playerId={player.id} />
+          </Section>
 
           <Section title="Current journey">
             {journey ? (

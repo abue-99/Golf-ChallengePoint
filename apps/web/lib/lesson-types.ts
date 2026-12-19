@@ -1,3 +1,4 @@
+import type { LessonSection, LessonVariant, TrainingType } from "@/lib/rtk";
 import { CAPABILITY_DEFINITIONS, type CapabilityKey } from "@/lib/player-capabilities";
 import {
   isActiveLifecycleStatus,
@@ -217,6 +218,13 @@ export interface TrainingLesson {
   successCriteria?: string | null;
   targetScore?: number | null;
   targetAttempts?: number | null;
+  /** DGV framework: main training type, parts, variants, tags. */
+  trainingType?: TrainingType | null;
+  sections?: LessonSection[];
+  variants?: LessonVariant[];
+  moduleTags?: string[];
+  pressureTags?: string[];
+  templateKey?: string | null;
   goalAchieved?: GoalAchieved | null;
   playerSelfAssessment?: number | null;
   coachRating?: number | null;

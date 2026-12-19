@@ -11,6 +11,69 @@ import {
   parseLibraryVisibility,
   userCanSeeLibraryItem,
 } from '../library/library-access';
+import {
+  cleanSections,
+  cleanTags,
+  cleanTrainingType,
+  cleanVariants,
+  exercisesFromSections,
+  RtkInputError,
+  sectionMinutes,
+} from '../rtk/rtk-rules';
+import { STARTER_LESSONS, starterMinutes } from '../rtk/rtk-starter-lessons';
+
+/** DGV framework fields of a lesson (training type, parts, variants, tags). */
+type RtkLessonInput = {
+  trainingType?: unknown;
+  sections?: unknown;
+  variants?: unknown;
+  moduleTags?: unknown;
+  pressureTags?: unknown;
+};
+
+/**
+ * Checks the framework fields that were sent. Parts also fill the mission
+ * checklist (plannedExercises) and, if missing, the duration.
+ */
+function rtkFields(data: RtkLessonInput & { plannedExercises?: string }) {
+  try {
+    const result: Record<string, unknown> = {};
+    if (data.trainingType !== undefined) {
+      result.trainingType = cleanTrainingType(data.trainingType);
+    }
+    if (data.sections !== undefined) {
+      const sections = cleanSections(data.sections);
+      result.sections = sections;
+      if (sections.length) {
+        result.plannedExercises = exercisesFromSections(sections);
+        result.sectionMinutes = sectionMinutes(sections);
+      }
+    }
+    if (data.variants !== undefined) {
+      result.variants = cleanVariants(data.variants);
+    }
+    if (data.moduleTags !== undefined) {
+      result.moduleTags = cleanTags(data.moduleTags, 'module');
+    }
+    if (data.pressureTags !== undefined) {
+      result.pressureTags = cleanTags(data.pressureTags, 'pressure');
+    }
+    return result as {
+      trainingType?: string | null;
+      sections?: object[];
+      variants?: object[];
+      moduleTags?: string[];
+      pressureTags?: string[];
+      plannedExercises?: string;
+      sectionMinutes?: number;
+    };
+  } catch (err) {
+    if (err instanceof RtkInputError) {
+      throw new BadRequestException(err.message);
+    }
+    throw err;
+  }
+}
 
 const COACH_SELECT = {
   id: true,
@@ -126,9 +189,10 @@ export class LessonsService {
       performanceScore?: number;
       comments?: string;
       keyLearnings?: string;
-    },
+    } & RtkLessonInput,
   ) {
     this.requireCoachOrAdmin(role);
+    const { sectionMinutes: partMinutes, ...rtk } = rtkFields(data);
     if (
       data.visibility !== undefined &&
       data.visibility !== null &&
@@ -143,7 +207,7 @@ export class LessonsService {
         coachId,
         name: data.name,
         description: data.description,
-        durationMinutes: data.durationMinutes,
+        durationMinutes: data.durationMinutes || partMinutes || 0,
         focusArea: data.focusArea as any,
         subCapability: data.subCapability ?? null,
         subSubCapability: data.subSubCapability ?? null,
@@ -167,6 +231,7 @@ export class LessonsService {
         performanceScore: data.performanceScore ?? null,
         comments: data.comments,
         keyLearnings: data.keyLearnings,
+        ...rtk,
       },
       include: {
         player: {
@@ -254,6 +319,11 @@ export class LessonsService {
         successCriteria: lesson.successCriteria,
         targetScore: lesson.targetScore,
         targetAttempts: lesson.targetAttempts,
+        trainingType: lesson.trainingType,
+        sections: lesson.sections ?? [],
+        variants: lesson.variants ?? [],
+        moduleTags: lesson.moduleTags,
+        pressureTags: lesson.pressureTags,
       },
       include: { coach: { select: COACH_SELECT } },
     });
@@ -292,9 +362,10 @@ export class LessonsService {
       performanceScore?: number | null;
       comments?: string;
       keyLearnings?: string;
-    },
+    } & RtkLessonInput,
   ) {
     this.requireCoachOrAdmin(role);
+    const { sectionMinutes: partMinutes, ...rtk } = rtkFields(data);
     const lesson = await this.prisma.trainingLesson.findUnique({
       where: { id },
     });
@@ -384,6 +455,10 @@ export class LessonsService {
         ...(data.keyLearnings !== undefined
           ? { keyLearnings: data.keyLearnings }
           : {}),
+        ...(data.durationMinutes === undefined && partMinutes
+          ? { durationMinutes: partMinutes }
+          : {}),
+        ...rtk,
       },
       include: {
         player: {
@@ -396,6 +471,72 @@ export class LessonsService {
         },
       },
     });
+  }
+
+  // ─── Starter library (DGV framework) ──────────────────────────────────────
+
+  /** Names and keys of the starter lessons and which ones the coach has. */
+  async starterPackStatus(userId: string, role: string) {
+    this.requireCoachOrAdmin(role);
+    const existing = await this.prisma.trainingLesson.findMany({
+      where: { coachId: userId, templateKey: { not: null } },
+      select: { templateKey: true },
+    });
+    const have = new Set(existing.map((lesson) => lesson.templateKey));
+    return {
+      total: STARTER_LESSONS.length,
+      missing: STARTER_LESSONS.filter((lesson) => !have.has(lesson.key)).length,
+      lessons: STARTER_LESSONS.map((lesson) => ({
+        key: lesson.key,
+        name: lesson.name,
+        focusArea: lesson.focusArea,
+        trainingType: lesson.trainingType,
+        durationMinutes: starterMinutes(lesson),
+        added: have.has(lesson.key),
+      })),
+    };
+  }
+
+  /**
+   * Adds the starter lessons the coach does not have yet (private, can be
+   * edited and shared like own lessons). Idempotent via templateKey.
+   */
+  async addStarterPack(userId: string, role: string) {
+    this.requireCoachOrAdmin(role);
+    const existing = await this.prisma.trainingLesson.findMany({
+      where: { coachId: userId, templateKey: { not: null } },
+      select: { templateKey: true },
+    });
+    const have = new Set(existing.map((lesson) => lesson.templateKey));
+    const missing = STARTER_LESSONS.filter((lesson) => !have.has(lesson.key));
+    if (missing.length) {
+      await this.prisma.trainingLesson.createMany({
+        data: missing.map((lesson) => ({
+          coachId: userId,
+          templateKey: lesson.key,
+          name: lesson.name,
+          description: lesson.description,
+          durationMinutes: starterMinutes(lesson),
+          focusArea: lesson.focusArea,
+          subCapability: lesson.subCapability,
+          subSubCapability: lesson.subSubCapability ?? null,
+          location: lesson.location,
+          status: 'PLANNED' as const,
+          visibility: 'PRIVATE' as const,
+          trainingObjective: lesson.trainingObjective,
+          successCriteria: lesson.successCriteria,
+          targetScore: lesson.targetScore ?? null,
+          targetAttempts: lesson.targetAttempts ?? null,
+          plannedExercises: exercisesFromSections(lesson.sections),
+          trainingType: lesson.trainingType,
+          sections: lesson.sections,
+          variants: lesson.variants,
+          moduleTags: lesson.moduleTags,
+          pressureTags: lesson.pressureTags,
+        })),
+      });
+    }
+    return { added: missing.length, total: STARTER_LESSONS.length };
   }
 
   // ─── Delete ───────────────────────────────────────────────────────────────

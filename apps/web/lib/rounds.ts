@@ -14,6 +14,12 @@ export const COUNT_FIELDS = [
   "sandSaves",
   "upDownAttempts",
   "upDownSaves",
+  "upDownShortAttempts",
+  "upDownShortSaves",
+  "upDownMidAttempts",
+  "upDownMidSaves",
+  "birdieRangePutts",
+  "birdieRangeHoled",
   "penalties",
   "eagles",
   "birdies",
@@ -79,6 +85,9 @@ export type RoundSummary = {
   puttsPerGir: number | null;
   sandSavePct: number | null;
   upDownPct: number | null;
+  upDownShortPct: number | null;
+  upDownMidPct: number | null;
+  birdieRangePct: number | null;
   penaltiesPer18: number | null;
   birdiesPer18: number | null;
   doublesPer18: number | null;

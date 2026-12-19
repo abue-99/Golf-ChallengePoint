@@ -1,4 +1,5 @@
 "use client";
+import type { LessonSection, LessonVariant, TrainingType } from "@/lib/rtk";
 
 import { useCallback, useEffect, useState } from "react";
 
@@ -145,6 +146,9 @@ export type Mission = {
     targetScore: number | null;
     targetAttempts: number | null;
     exercises: string[];
+    trainingType?: TrainingType | null;
+    sections?: LessonSection[];
+    variants?: LessonVariant[];
     coach: Person;
   };
   coach: Person;

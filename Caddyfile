@@ -82,6 +82,11 @@ golf-challengepoint.com, www.golf-challengepoint.com {
                 reverse_proxy web:3000
         }
 
+        # DGV framework: stage, tests, competence profiles.
+        handle /api/rtk* {
+                reverse_proxy web:3000
+        }
+
         # To-dos of players and coaches.
         handle /api/todos* {
                 reverse_proxy web:3000

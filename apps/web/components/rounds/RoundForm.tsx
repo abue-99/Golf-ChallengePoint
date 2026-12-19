@@ -420,6 +420,19 @@ export default function RoundForm({
             max={holes}
             onChange={count("threePutts")}
           />
+          <Stepper
+            label="Putts from 2–4 m"
+            hint="Birdie range – all first putts from 2–4 m"
+            value={form.birdieRangePutts}
+            max={holes}
+            onChange={count("birdieRangePutts")}
+          />
+          <Stepper
+            label="Holed from 2–4 m"
+            value={form.birdieRangeHoled}
+            max={form.birdieRangePutts ?? holes}
+            onChange={count("birdieRangeHoled")}
+          />
         </Group>
 
         <Group title="Short game" defaultOpen={false}>
@@ -435,6 +448,30 @@ export default function RoundForm({
             value={form.upDownSaves}
             max={form.upDownAttempts ?? holes}
             onChange={count("upDownSaves")}
+          />
+          <Stepper
+            label="Up & down chances within 30 m"
+            value={form.upDownShortAttempts}
+            max={holes}
+            onChange={count("upDownShortAttempts")}
+          />
+          <Stepper
+            label="Saved within 30 m"
+            value={form.upDownShortSaves}
+            max={form.upDownShortAttempts ?? holes}
+            onChange={count("upDownShortSaves")}
+          />
+          <Stepper
+            label="Up & down chances 30–70 m"
+            value={form.upDownMidAttempts}
+            max={holes}
+            onChange={count("upDownMidAttempts")}
+          />
+          <Stepper
+            label="Saved from 30–70 m"
+            value={form.upDownMidSaves}
+            max={form.upDownMidAttempts ?? holes}
+            onChange={count("upDownMidSaves")}
           />
           <Stepper
             label="Bunker shots at the green"

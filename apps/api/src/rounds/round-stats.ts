@@ -19,6 +19,12 @@ export const COUNT_FIELDS = [
   'sandSaves',
   'upDownAttempts',
   'upDownSaves',
+  'upDownShortAttempts',
+  'upDownShortSaves',
+  'upDownMidAttempts',
+  'upDownMidSaves',
+  'birdieRangePutts',
+  'birdieRangeHoled',
   'penalties',
   'eagles',
   'birdies',
@@ -144,6 +150,19 @@ export function parseRound(input: unknown, today = new Date()): RoundValues {
   pair(counts, 'fairwaysHit', 'fairwaysTotal', 'Fairways hit');
   pair(counts, 'sandSaves', 'sandAttempts', 'Sand saves');
   pair(counts, 'upDownSaves', 'upDownAttempts', 'Up & down saves');
+  pair(
+    counts,
+    'upDownShortSaves',
+    'upDownShortAttempts',
+    'Up & down saves within 30 m',
+  );
+  pair(
+    counts,
+    'upDownMidSaves',
+    'upDownMidAttempts',
+    'Up & down saves 30–70 m',
+  );
+  pair(counts, 'birdieRangeHoled', 'birdieRangePutts', 'Holed putts 2–4 m');
   if (
     counts.puttsOnGir !== null &&
     (counts.greensInReg === null || counts.putts === null)
@@ -296,6 +315,13 @@ export function summarize(rounds: RoundForStats[]) {
   const upDownAttempts = sum(rounds, (round) =>
     round.upDownSaves == null ? null : round.upDownAttempts,
   );
+  const pairOf = (save: CountField, attempts: CountField) => {
+    const saves = sum(rounds, (round) => round[save]);
+    const tries = sum(rounds, (round) =>
+      round[save] == null ? null : round[attempts],
+    );
+    return ratio(saves.total, tries.total);
+  };
   const penalties = sum(rounds, (round) => round.penalties);
   const birdies = sum(rounds, (round) =>
     round.birdies == null && round.eagles == null
@@ -331,6 +357,9 @@ export function summarize(rounds: RoundForStats[]) {
         : null,
     sandSavePct: pct(ratio(sandSaves.total, sandAttempts.total)),
     upDownPct: pct(ratio(upDown.total, upDownAttempts.total)),
+    upDownShortPct: pct(pairOf('upDownShortSaves', 'upDownShortAttempts')),
+    upDownMidPct: pct(pairOf('upDownMidSaves', 'upDownMidAttempts')),
+    birdieRangePct: pct(pairOf('birdieRangeHoled', 'birdieRangePutts')),
     penaltiesPer18: per18(penalties),
     birdiesPer18: per18(birdies),
     doublesPer18: per18(doubles),

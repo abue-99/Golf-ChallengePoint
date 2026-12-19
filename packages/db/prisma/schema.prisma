@@ -135,6 +135,8 @@ model User {
   country      String?
   /// Training load per week (minutes) the coaches aim to stay below; null = default.
   weeklyLoadLimit Int?
+  /// DGV development stage S1–S7 (set by a linked coach)
+  developmentStage String?
   /// Player's weekly goal in practice days (1–7); null = default (3).
   weeklyGoalDays  Int?
   /// Coach home: activity feed entries up to this time count as seen.
@@ -191,6 +193,10 @@ model User {
   videos               PlayerVideo[]           @relation("PlayerVideos")
   uploadedVideos       PlayerVideo[]           @relation("VideoUploader")
   videoComments        VideoComment[]
+  testResults          TestResult[]            @relation("PlayerTestResults")
+  enteredTestResults   TestResult[]            @relation("TestResultEnteredBy")
+  competenceProfiles   CompetenceProfile[]     @relation("PlayerCompetenceProfiles")
+  writtenProfiles      CompetenceProfile[]     @relation("CoachCompetenceProfiles")
   createdTodos         Todo[]                  @relation("TodoCreator")
   todos                Todo[]                  @relation("TodoAssignee")
   todosAbout           Todo[]                  @relation("TodoAboutPlayer")
@@ -433,6 +439,16 @@ model TrainingLesson {
   /// Measurable goal for the mission screen, e.g. 9 (successes) of 10 (attempts).
   targetScore        Int?
   targetAttempts     Int?
+  /// DGV training type VT | FTT | STT | SAT | WT (main type of the lesson)
+  trainingType       String?
+  /// [{ id, type, minutes, title, goal, content }]
+  sections           Json               @default("[]")
+  /// [{ level: "easier" | "harder", text }]
+  variants           Json               @default("[]")
+  moduleTags         String[]           @default([])
+  pressureTags       String[]           @default([])
+  /// Key of a starter-library template (one copy per coach)
+  templateKey        String?
 
   // Results & Performance Tracking
   goalAchieved          GoalAchieved?
@@ -450,6 +466,7 @@ model TrainingLesson {
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 
+  @@index([coachId, templateKey])
   @@index([coachId, copiedFromId])
   @@map("training_lessons")
 }
@@ -990,6 +1007,15 @@ model GolfRound {
   sandSaves      Int?
   upDownAttempts Int?
   upDownSaves    Int?
+  /// Up & down from within 30 m
+  upDownShortAttempts Int?
+  upDownShortSaves    Int?
+  /// Up & down from 30–70 m
+  upDownMidAttempts   Int?
+  upDownMidSaves      Int?
+  /// Putts from 2–4 m and how many were holed
+  birdieRangePutts    Int?
+  birdieRangeHoled    Int?
   penalties      Int?
   eagles         Int?
   birdies        Int?
@@ -1097,4 +1123,46 @@ model TodoCheck {
 
   @@unique([userId, itemKey])
   @@map("todo_checks")
+}
+
+/// One measured value of a performance test (athletics or golf).
+model TestResult {
+  id          String   @id @default(cuid())
+  playerId    String
+  player      User     @relation("PlayerTestResults", fields: [playerId], references: [id], onDelete: Cascade)
+  enteredById String
+  enteredBy   User     @relation("TestResultEnteredBy", fields: [enteredById], references: [id], onDelete: Cascade)
+  testKey     String
+  value       Float
+  measuredOn  DateTime @db.Date
+  note        String?
+  createdAt   DateTime @default(now())
+
+  @@index([playerId, testKey, measuredOn])
+  @@map("test_results")
+}
+
+/// Competence profile of a player for a period (DGV model): ratings −3…+3
+/// with trend, overall impression, key figures from rounds.
+model CompetenceProfile {
+  id                  String    @id @default(cuid())
+  playerId            String
+  player              User      @relation("PlayerCompetenceProfiles", fields: [playerId], references: [id], onDelete: Cascade)
+  coachId             String
+  coach               User      @relation("CoachCompetenceProfiles", fields: [coachId], references: [id], onDelete: Cascade)
+  title               String
+  periodFrom          DateTime  @db.Date
+  periodTo            DateTime  @db.Date
+  /// { criterionKey: { value: -3..3 | null, trend: "up" | "flat" | "down" | null } }
+  ratings             Json      @default("{}")
+  summary             String?
+  focus               String?
+  trainingGoalReached Boolean?
+  /// DRAFT | SHARED (the player sees shared profiles)
+  status              String    @default("DRAFT")
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([playerId, periodTo])
+  @@map("competence_profiles")
 }

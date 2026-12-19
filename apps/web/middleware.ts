@@ -46,7 +46,9 @@ export async function middleware(req: NextRequest) {
     "/me",
     "/rounds",
     "/videos",
-    "/todos"
+    "/todos",
+    "/tests",
+    "/profiles"
   ];
   const isProtected = PROTECTED.some((p) => path.startsWith(p));
 

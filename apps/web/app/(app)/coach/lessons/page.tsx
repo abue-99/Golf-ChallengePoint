@@ -171,6 +171,35 @@ export default function LessonsPage() {
   const [visibilityFilter, setVisibilityFilter] = useState("");
   const [myId, setMyId] = useState<string | null>(null);
   const importInputRef = useRef<HTMLInputElement | null>(null);
+  // DGV framework starter lessons: how many are not in the library yet.
+  const [starterMissing, setStarterMissing] = useState<number | null>(null);
+  const [addingStarter, setAddingStarter] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/lessons/starter-pack", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { missing?: number } | null) => {
+        if (typeof data?.missing === "number") setStarterMissing(data.missing);
+      })
+      .catch(() => {});
+  }, []);
+
+  async function addStarterPack() {
+    setAddingStarter(true);
+    try {
+      const res = await fetch("/api/lessons/starter-pack", { method: "POST" });
+      const data = (await res.json().catch(() => null)) as { added?: number } | null;
+      if (!res.ok) throw new Error("Could not add the lessons");
+      toast.success(`${data?.added ?? 0} DGV framework lessons added (private, ready to edit)`);
+      setStarterMissing(0);
+      const list = await api.listLessons();
+      setLessons(Array.isArray(list) ? list : []);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not add the lessons");
+    } finally {
+      setAddingStarter(false);
+    }
+  }
 
   useEffect(() => {
     fetch("/api/auth/me")
@@ -319,6 +348,20 @@ export default function LessonsPage() {
             <Upload className="mr-2 h-4 w-4" />
             {importing ? "Importing..." : "Import CSV/Excel"}
           </Button>
+          {starterMissing ? (
+            <Button
+              variant="outline"
+              className="border-sky-300 text-sky-700 hover:bg-sky-50"
+              onClick={() => void addStarterPack()}
+              disabled={addingStarter}
+              title="Lessons with parts, training types (VT/FTT/STT/SAT/WT) and easier/harder variants"
+            >
+              <BookOpen className="mr-2 h-4 w-4" />
+              {addingStarter
+                ? "Adding..."
+                : `Add DGV framework lessons (${starterMissing})`}
+            </Button>
+          ) : null}
           <Link href="/coach/lessons/new">
             <Button className="bg-green-600 text-white hover:bg-green-500">
               <Plus className="mr-2 h-4 w-4" />

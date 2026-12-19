@@ -48,6 +48,19 @@ export class LessonsController {
     return this.lessonsService.listLinkedPlayers(user.id);
   }
 
+  // ─── Starter library (DGV framework) ──────────────────────────────────────
+
+  @Get('starter-pack')
+  starterPackStatus(@CurrentUser() user: AuthenticatedUser) {
+    return this.lessonsService.starterPackStatus(user.id, user.role as string);
+  }
+
+  @Post('starter-pack')
+  @HttpCode(HttpStatus.OK)
+  addStarterPack(@CurrentUser() user: AuthenticatedUser) {
+    return this.lessonsService.addStarterPack(user.id, user.role as string);
+  }
+
   // ─── Create lesson ────────────────────────────────────────────────────────
 
   @Post()
@@ -82,6 +95,11 @@ export class LessonsController {
       performanceScore?: number;
       comments?: string;
       keyLearnings?: string;
+      trainingType?: string | null;
+      sections?: unknown;
+      variants?: unknown;
+      moduleTags?: unknown;
+      pressureTags?: unknown;
     },
   ) {
     return this.lessonsService.createLesson(user.id, user.role as string, body);
@@ -142,6 +160,11 @@ export class LessonsController {
       performanceScore?: number | null;
       comments?: string;
       keyLearnings?: string;
+      trainingType?: string | null;
+      sections?: unknown;
+      variants?: unknown;
+      moduleTags?: unknown;
+      pressureTags?: unknown;
     },
   ) {
     return this.lessonsService.updateLesson(

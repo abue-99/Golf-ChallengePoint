@@ -17,6 +17,7 @@ import { MessagesModule } from './messages/messages.module';
 import { GameModule } from './game/game.module';
 import { PushModule } from './push/push.module';
 import { RoundsModule } from './rounds/rounds.module';
+import { RtkModule } from './rtk/rtk.module';
 import { VideosModule } from './videos/videos.module';
 import { TodosModule } from './todos/todos.module';
 @Module({
@@ -37,6 +38,7 @@ import { TodosModule } from './todos/todos.module';
     GameModule,
     PushModule,
     RoundsModule,
+    RtkModule,
     VideosModule,
     TodosModule,
   ],

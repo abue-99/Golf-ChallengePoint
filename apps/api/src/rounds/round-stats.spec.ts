@@ -132,4 +132,36 @@ describe('summarize', () => {
     expect(summary.avgScore18).toBeNull();
     expect(summary.girPct).toBeNull();
   });
+
+  it('pools up & down by distance and birdie-range putts', () => {
+    const summary = summarize([
+      {
+        holes: 18,
+        score: 72,
+        par: 72,
+        upDownShortAttempts: 4,
+        upDownShortSaves: 3,
+        birdieRangePutts: 5,
+        birdieRangeHoled: 2,
+      },
+      {
+        holes: 18,
+        score: 75,
+        par: 72,
+        upDownMidAttempts: 2,
+        upDownMidSaves: 1,
+        birdieRangePutts: 5,
+        birdieRangeHoled: 3,
+      },
+    ]);
+    expect(summary.upDownShortPct).toBe(75);
+    expect(summary.upDownMidPct).toBe(50);
+    expect(summary.birdieRangePct).toBe(50);
+    expect(() =>
+      parseRound(
+        { playedOn: '2026-01-02', score: 80, birdieRangeHoled: 2 },
+        new Date('2026-02-01'),
+      ),
+    ).toThrow(RoundInputError);
+  });
 });

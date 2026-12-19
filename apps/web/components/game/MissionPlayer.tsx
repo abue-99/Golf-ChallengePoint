@@ -5,6 +5,7 @@ import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import {
   CalendarPlus,
   Check,
+  ChevronDown,
   ChevronLeft,
   Clock,
   Loader2,
@@ -30,6 +31,12 @@ import {
   type LevelInfo,
   type Mission,
 } from "@/lib/game";
+import {
+  TRAINING_TYPE_INFO,
+  type LessonSection,
+  type LessonVariant,
+} from "@/lib/rtk";
+import { TrainingTypeBar } from "@/components/lessons/LessonStructure";
 import {
   Confetti,
   CountUp,
@@ -212,6 +219,11 @@ export function MissionPlayer({
 
   const meta = focusMeta(mission?.lesson.focusArea);
   const exercises = mission?.lesson.exercises ?? [];
+  // Lesson parts (DGV framework) line up with the checklist items.
+  const parts =
+    mission?.lesson.sections?.length === exercises.length
+      ? (mission?.lesson.sections ?? [])
+      : [];
   const target = mission?.lesson.targetScore ?? null;
   const attempts = mission?.lesson.targetAttempts ?? null;
 
@@ -452,6 +464,9 @@ export function MissionPlayer({
                             </span>
                             {exercise}
                           </button>
+                          {parts[index]?.goal || parts[index]?.content ? (
+                            <PartDetails part={parts[index]} />
+                          ) : null}
                         </li>
                       );
                     })}
@@ -707,6 +722,101 @@ function ResultStepper({
   );
 }
 
+/** Goal and content of one lesson part, folded under the checklist item. */
+function PartDetails({ part }: { part: LessonSection }) {
+  return (
+    <details className="group mt-1 rounded-2xl bg-white px-4 py-2 text-sm text-slate-700 shadow-sm">
+      <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1 text-xs font-semibold text-sky-700">
+        <ChevronDown className="h-4 w-4 transition group-open:rotate-180" />
+        How it works
+      </summary>
+      {part.goal ? (
+        <p className="mt-1 font-semibold text-slate-800">🎯 {part.goal}</p>
+      ) : null}
+      {part.content ? (
+        <p className="mt-1 whitespace-pre-line pb-1">{part.content}</p>
+      ) : null}
+    </details>
+  );
+}
+
+/** Lesson parts with training type, minutes, goal and content + variants. */
+function LessonParts({
+  sections,
+  variants,
+}: {
+  sections: LessonSection[];
+  variants: LessonVariant[];
+}) {
+  return (
+    <div className="space-y-3">
+      <div className="rounded-2xl bg-white p-4 shadow-sm">
+        <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+          Plan · {sections.reduce((sum, part) => sum + part.minutes, 0)} min
+        </p>
+        <TrainingTypeBar sections={sections} className="mb-3" />
+        <ol className="space-y-3">
+          {sections.map((part, index) => (
+            <li key={part.id ?? index} className="flex gap-3">
+              <span
+                className={cn(
+                  "mt-0.5 flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-1.5 text-[10px] font-black text-white",
+                  part.type ? TRAINING_TYPE_INFO[part.type].color : "bg-slate-300",
+                )}
+                title={part.type ? TRAINING_TYPE_INFO[part.type].label : undefined}
+              >
+                {part.type ?? index + 1}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold text-slate-900">
+                  {part.title}
+                  {part.minutes ? (
+                    <span className="ml-1.5 text-xs font-medium text-slate-500">
+                      {part.minutes} min
+                    </span>
+                  ) : null}
+                </p>
+                {part.goal ? (
+                  <p className="text-sm font-medium text-slate-700">{part.goal}</p>
+                ) : null}
+                {part.content ? (
+                  <p className="mt-0.5 whitespace-pre-line text-sm text-slate-600">
+                    {part.content}
+                  </p>
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+      {variants.length ? (
+        <div className="rounded-2xl bg-white p-4 shadow-sm">
+          <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+            Too easy? Too hard?
+          </p>
+          <ul className="space-y-1.5 text-sm text-slate-700">
+            {variants.map((variant, index) => (
+              <li key={index} className="flex gap-2">
+                <span
+                  className={cn(
+                    "h-fit shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold",
+                    variant.level === "easier"
+                      ? "bg-emerald-100 text-emerald-700"
+                      : "bg-rose-100 text-rose-700",
+                  )}
+                >
+                  {variant.level === "easier" ? "Easier" : "Harder"}
+                </span>
+                {variant.text}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function Brief({ mission }: { mission: Mission }) {
   return (
     <div className="space-y-4">
@@ -734,7 +844,12 @@ function Brief({ mission }: { mission: Mission }) {
           {mission.lesson.description}
         </p>
       ) : null}
-      {mission.lesson.exercises.length > 0 ? (
+      {mission.lesson.sections?.length ? (
+        <LessonParts
+          sections={mission.lesson.sections}
+          variants={mission.lesson.variants ?? []}
+        />
+      ) : mission.lesson.exercises.length > 0 ? (
         <div className="rounded-2xl bg-white p-4 shadow-sm">
           <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
             Exercises
