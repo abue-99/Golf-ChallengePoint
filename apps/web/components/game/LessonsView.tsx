@@ -7,6 +7,7 @@ import { focusMeta, gameApi, useGameData, type Mission } from "@/lib/game";
 import { SectionTitle, Stars } from "./bits";
 import { openMission } from "./MissionPlayer";
 import { InboxCard } from "./PlayerHome";
+import { JourneyMap } from "./PathView";
 
 /** Lessons first by due or planned date, undated ones last. */
 function byDate(a: Mission, b: Mission) {
@@ -27,8 +28,8 @@ function shortDate(value: string) {
 }
 
 /**
- * The player's own lessons in one list: single lessons and the lessons of
- * their journeys, open ones first.
+ * Lessons and journeys on one screen: on top the lessons the player can play
+ * now (single ones and those of their journeys), below the journey maps.
  */
 export default function LessonsView() {
   const { data, loading, error, reload } = useGameData(gameApi.path);
@@ -68,9 +69,6 @@ export default function LessonsView() {
   const open = all
     .filter((mission) => mission.status !== "COMPLETED" && !mission.locked)
     .sort(byDate);
-  const locked = all.filter(
-    (mission) => mission.status !== "COMPLETED" && mission.locked,
-  );
   const done = all
     .filter((mission) => mission.status === "COMPLETED")
     .sort((a, b) => (b.completedAt ?? "").localeCompare(a.completedAt ?? ""));
@@ -82,10 +80,10 @@ export default function LessonsView() {
     <div className="mx-auto max-w-lg space-y-6 pb-6">
       <header className="px-1">
         <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-          My lessons
+          Lessons
         </h1>
         <p className="text-sm text-slate-500">
-          Everything your coaches assigned to you.
+          Your lessons and journeys. Every lesson earns XP.
         </p>
       </header>
 
@@ -96,27 +94,17 @@ export default function LessonsView() {
           <p className="text-4xl">⛳</p>
           <p className="mt-2 font-bold text-slate-800">No lessons yet</p>
           <p className="mt-1 text-sm text-slate-500">
-            As soon as your coach sends you a lesson, it shows up here.
+            As soon as your coach sends you a lesson or a journey, it shows
+            up here.
           </p>
         </div>
       ) : null}
 
       {open.length > 0 ? (
         <section>
-          <SectionTitle>To play ({open.length})</SectionTitle>
+          <SectionTitle>Lessons to play ({open.length})</SectionTitle>
           <ul className="space-y-2">
             {open.map((mission) => (
-              <LessonRow key={mission.id} mission={mission} />
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {locked.length > 0 ? (
-        <section>
-          <SectionTitle>Later in your journeys ({locked.length})</SectionTitle>
-          <ul className="space-y-2">
-            {locked.map((mission) => (
               <LessonRow key={mission.id} mission={mission} />
             ))}
           </ul>
@@ -130,7 +118,7 @@ export default function LessonsView() {
             onClick={() => setShowDone((value) => !value)}
             className="mb-2 flex min-h-11 w-full items-center justify-between px-1 text-xs font-bold uppercase tracking-wider text-slate-500"
           >
-            Completed ({done.length})
+            Completed lessons ({done.length})
             <ChevronDown
               className={cn(
                 "h-4 w-4 transition-transform",
@@ -145,6 +133,15 @@ export default function LessonsView() {
               ))}
             </ul>
           ) : null}
+        </section>
+      ) : null}
+
+      {data.journeys.length > 0 ? (
+        <section className="space-y-4">
+          <SectionTitle>Journeys ({data.journeys.length})</SectionTitle>
+          {data.journeys.map((journey) => (
+            <JourneyMap key={journey.planId} journey={journey} />
+          ))}
         </section>
       ) : null}
     </div>

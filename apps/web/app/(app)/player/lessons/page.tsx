@@ -1,7 +1,6 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import LessonsView from "@/components/game/LessonsView";
-
-export default function PlayerLessonsPage() {
-  return <LessonsView />;
+/** Lessons and journeys now share one screen. */
+export default function PlayerLessonsRedirect() {
+  redirect("/player");
 }

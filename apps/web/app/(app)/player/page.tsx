@@ -1,7 +1,8 @@
 "use client";
 
-import PathView from "@/components/game/PathView";
+import LessonsView from "@/components/game/LessonsView";
 
-export default function PlayerPathPage() {
-  return <PathView />;
+/** Lessons on top, journeys below. */
+export default function PlayerLessonsPage() {
+  return <LessonsView />;
 }

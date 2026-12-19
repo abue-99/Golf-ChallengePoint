@@ -12,16 +12,6 @@ import type { ReactNode } from "react";
 import type { AppView } from './ViewSwitch';
 import { defaultNavItems } from './sidebar';
 
-const playerHome = { href: '/dashboard', icon: Home, label: 'Home', alsoActive: ['/player/team'] };
-const playerTodos = { href: '/todos', icon: ListTodo, label: 'To-dos' };
-const playerLessons = { href: '/player/lessons', icon: GraduationCap, label: 'Lessons', alsoActive: ['/player/queue'] };
-const playerJourneys = {
-  href: '/player',
-  icon: RouteIcon,
-  label: 'Journeys',
-  exclude: ['/player/team', '/player/lessons', '/player/queue'],
-};
-
 export default function HeaderAndSidebarLayout({
   children,
   user,
@@ -60,21 +50,15 @@ export default function HeaderAndSidebarLayout({
      ]
    : role === 'PLAYER'
    ? [
-       playerHome,
-       playerTodos,
-       playerLessons,
-       playerJourneys,
+       { href: '/dashboard', icon: Home, label: 'Home', alsoActive: ['/player/team'] },
        { href: '/calendar', icon: CalendarDays, label: 'Calendar' },
+       { href: '/todos', icon: ListTodo, label: 'To-dos' },
+       // Lessons and journeys share one screen.
+       { href: '/player', icon: GraduationCap, label: 'Lessons', exclude: ['/player/team'] },
        { href: '/messages', icon: MessageCircle, label: 'Chat', badge: unreadCount },
        { href: '/me', icon: User, label: 'Me', alsoActive: ['/settings', '/rounds', '/videos'] },
      ]
    : defaultNavItems;
- // Players on the phone: Home sits in the middle of the tab bar,
- // their own to-dos and lessons on the left, everything else on the right.
- const mobileNavItems =
-   role === 'PLAYER'
-     ? [navItems[1], navItems[2], navItems[3], navItems[0], ...navItems.slice(4)]
-     : navItems;
 
  return (
   <div className='flex flex-col h-[100dvh]'>
@@ -107,7 +91,7 @@ export default function HeaderAndSidebarLayout({
     </div>
 
     {/* Mobile bottom tab bar */}
-    <BottomNav navItems={mobileNavItems} />
+    <BottomNav navItems={navItems} />
     {role === 'PLAYER' ? (
       <Suspense fallback={null}>
         <MissionHost />

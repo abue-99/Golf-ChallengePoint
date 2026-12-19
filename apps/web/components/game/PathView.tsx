@@ -174,7 +174,7 @@ function MissionRow({ mission }: { mission: Mission }) {
   );
 }
 
-function JourneyMap({ journey }: { journey: JourneyPath }) {
+export function JourneyMap({ journey }: { journey: JourneyPath }) {
   const percent = journey.total
     ? Math.round((journey.done / journey.total) * 100)
     : 0;
