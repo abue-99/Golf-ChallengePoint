@@ -29,6 +29,7 @@ export default function RoundsView() {
   const params = useSearchParams();
   const playerId = params.get("player");
   const newFor = params.get("tournament");
+  const newRound = params.get("new") === "1";
   const [data, setData] = useState<RoundsData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [range, setRange] = useState<Range>("last5");
@@ -54,12 +55,13 @@ export default function RoundsView() {
       .then((result) => {
         if (!active) return;
         setData(result);
-        // ?tournament=<id> opens the form for that tournament once.
-        if (newFor && result.canEdit) {
-          setTournamentId(newFor);
+        // ?tournament=<id> (or ?new=1) opens the form once.
+        if ((newFor || newRound) && result.canEdit) {
+          if (newFor) setTournamentId(newFor);
           setEditing("new");
           const next = new URLSearchParams(window.location.search);
           next.delete("tournament");
+          next.delete("new");
           router.replace(`/rounds${next.toString() ? `?${next}` : ""}`, {
             scroll: false,
           });
@@ -75,7 +77,7 @@ export default function RoundsView() {
     return () => {
       active = false;
     };
-  }, [playerId, newFor, router]);
+  }, [playerId, newFor, newRound, router]);
 
   const isCoach = data?.viewerRole === "COACH";
 

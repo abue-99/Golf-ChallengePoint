@@ -39,6 +39,7 @@ import { PersonAvatar, ProgressBar, Ring, SectionTitle, Sheet } from "./bits";
 import TodayTodosCard from "@/components/todos/TodayTodosCard";
 import { openMission, ReviewBox } from "./MissionPlayer";
 import PushPrompt from "./PushPrompt";
+import QuickActions from "./QuickActions";
 
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
@@ -113,6 +114,7 @@ export default function PlayerHome({
     <div className="mx-auto max-w-lg space-y-5 pb-4 lg:grid lg:max-w-5xl lg:grid-cols-[3fr_2fr] lg:gap-6 lg:space-y-0">
       <div className="space-y-5">
         <GameHeader me={me.data} />
+        <QuickActions path={path.data} />
         {path.data ? <InboxCard path={path.data} /> : null}
         {path.data ? (
           <NextMissionCard path={path.data} />

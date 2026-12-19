@@ -79,6 +79,40 @@ type MissionRow = Prisma.LessonAssignmentGetPayload<{
   select: typeof MISSION_SELECT;
 }>;
 
+/**
+ * Lists (path) only need what a row shows; the mission player loads the
+ * full lesson (sections, variants, exercises …) when it opens.
+ */
+const LIST_SELECT = {
+  ...MISSION_SELECT,
+  reviewedBy: undefined,
+  lesson: {
+    select: {
+      id: true,
+      name: true,
+      focusArea: true,
+      subCapability: true,
+      durationMinutes: true,
+      location: true,
+      trainingObjective: true,
+      targetScore: true,
+      targetAttempts: true,
+      trainingType: true,
+      coach: PERSON,
+    },
+  },
+} satisfies Prisma.LessonAssignmentSelect;
+
+type ListRow = Prisma.LessonAssignmentGetPayload<{
+  select: typeof LIST_SELECT;
+}>;
+
+/** Full lesson rows and list rows share one shape for the client. */
+type AnyRow = Omit<MissionRow, 'lesson' | 'reviewedBy'> & {
+  reviewedBy?: MissionRow['reviewedBy'];
+  lesson: ListRow['lesson'] & Partial<MissionRow['lesson']>;
+};
+
 export function lifecycle(status: string) {
   if (status === 'COMPLETED' || status === 'ARCHIVED') return 'COMPLETED';
   if (status === 'IN_PROGRESS') return 'ACTIVE';
@@ -86,7 +120,7 @@ export function lifecycle(status: string) {
   return 'PENDING';
 }
 
-function toMission(row: MissionRow, locked = false) {
+function toMission(row: AnyRow, locked = false) {
   return {
     id: row.id,
     status: lifecycle(row.status),
@@ -116,7 +150,7 @@ function toMission(row: MissionRow, locked = false) {
             comment: row.coachComment,
             pick: row.coachPick,
             at: row.reviewedAt,
-            by: row.reviewedBy,
+            by: row.reviewedBy ?? null,
             seen: Boolean(row.playerSeenReviewAt),
           }
         : null,
@@ -219,7 +253,7 @@ export class MissionService {
               assignments: {
                 where: assignmentWhere,
                 orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
-                select: MISSION_SELECT,
+                select: LIST_SELECT,
               },
             },
           },
@@ -229,7 +263,7 @@ export class MissionService {
         where: { ...assignmentWhere, blockId: null },
         orderBy: { createdAt: 'desc' },
         take: 200,
-        select: MISSION_SELECT,
+        select: LIST_SELECT,
       }),
     ]);
 

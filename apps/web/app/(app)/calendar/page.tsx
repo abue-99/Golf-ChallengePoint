@@ -24,7 +24,12 @@ async function getCurrentUser(token: string): Promise<CurrentUser | null> {
   return res.json();
 }
 
-export default async function CalendarPage() {
+export default async function CalendarPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ practice?: string }>;
+}) {
+  const { practice } = await searchParams;
   const cookieStore = await cookies();
   const token = cookieStore.get("token")?.value ?? null;
   if (!token) redirect("/api/auth/logout");
@@ -76,6 +81,7 @@ export default async function CalendarPage() {
         timeZone={user.timezone ?? null}
         editable={editable}
         role={user.role}
+        startPractice={practice === "1"}
       />
     </div>
   );

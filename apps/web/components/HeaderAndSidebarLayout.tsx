@@ -6,6 +6,7 @@ import Sidebar from './sidebar';
 import BottomNav from './BottomNav';
 import { ListTodo, Home, Settings, BookOpen, User, CalendarDays, MessageCircle, GraduationCap } from 'lucide-react';
 import { MissionHost } from './game/MissionPlayer';
+import { prefetchGame } from '@/lib/game';
 import { useUnreadMessages } from '@/lib/messages';
 import { Users, Route as RouteIcon } from 'lucide-react';
 import type { ReactNode } from "react";
@@ -32,6 +33,11 @@ export default function HeaderAndSidebarLayout({
    document.addEventListener('keydown', handleKeyDown);
    return () => document.removeEventListener('keydown', handleKeyDown);
  }, [expanded]);
+
+ // Players: warm up lessons and XP so Home and Lessons open without waiting.
+ useEffect(() => {
+   if (role === 'PLAYER') prefetchGame();
+ }, [role]);
 
  const isCoach = role === 'COACH' || role === 'ADMIN';
  const chatRole = isCoach || role === 'PLAYER';

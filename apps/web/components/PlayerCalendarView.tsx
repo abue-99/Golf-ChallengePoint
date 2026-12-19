@@ -87,6 +87,8 @@ type Props = {
   editable?: boolean;
   timeZone?: string | null;
   role?: string;
+  /** Open a new practice slot for today right away. */
+  startPractice?: boolean;
 };
 
 type PlayerOption = {
@@ -358,6 +360,7 @@ export default function PlayerCalendarView({
   editable = true,
   timeZone,
   role,
+  startPractice = false,
 }: Props) {
   const resolvedTimeZone = resolveCalendarTimeZone(timeZone);
   const isCoach = role === "COACH";
@@ -369,9 +372,23 @@ export default function PlayerCalendarView({
     AvailabilityBlock[]
   >([]);
   const [loading, setLoading] = useState(true);
-  const [dialogOpen, setDialogOpen] = useState(false);
+  // ?practice=1 (quick action on Home): open a new practice slot for today.
+  const [dialogOpen, setDialogOpen] = useState(startPractice && editable);
   const [editTarget, setEditTarget] = useState<EditTarget | null>(null);
-  const [selectedDate, setSelectedDate] = useState<string | undefined>();
+  const [selectedDate, setSelectedDate] = useState<string | undefined>(() =>
+    startPractice && editable
+      ? new Intl.DateTimeFormat("en-CA", {
+          timeZone: resolvedTimeZone,
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+        }).format(new Date())
+      : undefined,
+  );
+
+  useEffect(() => {
+    if (startPractice) window.history.replaceState(null, "", "/calendar");
+  }, [startPractice]);
   const [availabilityOpen, setAvailabilityOpen] = useState(false);
   const [selectedAvailability, setSelectedAvailability] =
     useState<AvailabilityBlock | null>(null);

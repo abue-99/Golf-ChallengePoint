@@ -1,4 +1,5 @@
 "use client";
+import { clearGameCache } from "@/lib/game";
 import { LogOut, Menu, User } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -29,6 +30,7 @@ export default function Header({ user, onToggleSidebar, view }: HeaderProps) {
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
+    clearGameCache();
     router.push("/");
     router.refresh();
   }

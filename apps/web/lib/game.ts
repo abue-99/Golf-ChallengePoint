@@ -392,15 +392,51 @@ export function onGameChanged(listener: () => void) {
   };
 }
 
+// ── Cache: screens show the last data at once and refresh in the background ──
+
+const cache = new Map<() => Promise<unknown>, unknown>();
+const inflight = new Map<() => Promise<unknown>, Promise<unknown>>();
+
+/** Runs a loader once at a time and keeps its last result. */
+function loadCached<T>(loader: () => Promise<T>, fresh = false): Promise<T> {
+  const running = inflight.get(loader);
+  if (running && !fresh) return running as Promise<T>;
+  const request = loader()
+    .then((value) => {
+      cache.set(loader, value);
+      return value;
+    })
+    .finally(() => {
+      if (inflight.get(loader) === request) inflight.delete(loader);
+    });
+  inflight.set(loader, request);
+  return request;
+}
+
+/** Players: load the game data early so Home and Lessons open instantly. */
+export function prefetchGame() {
+  for (const loader of [gameApi.me, gameApi.path] as const) {
+    if (!cache.has(loader)) void loadCached<unknown>(loader).catch(() => null);
+  }
+}
+
+/** Forget everything (logout, other account). */
+export function clearGameCache() {
+  cache.clear();
+  inflight.clear();
+}
+
 /** Loads data with a loader and reloads on `emitGameChanged()`. */
 export function useGameData<T>(loader: () => Promise<T>) {
-  const [data, setData] = useState<T | null>(null);
+  const [data, setState] = useState<T | null>(
+    () => (cache.get(loader) as T | undefined) ?? null,
+  );
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const reload = useCallback(async () => {
+  const [loading, setLoading] = useState(() => !cache.has(loader));
+  const reload = useCallback(async (fresh = false) => {
     try {
-      const next = await loader();
-      setData(next);
+      const next = await loadCached(loader, fresh);
+      setState(next);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load");
@@ -409,9 +445,22 @@ export function useGameData<T>(loader: () => Promise<T>) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const setData = useCallback(
+    (update: T | null | ((current: T | null) => T | null)) =>
+      setState((current) => {
+        const next =
+          typeof update === "function"
+            ? (update as (current: T | null) => T | null)(current)
+            : update;
+        if (next != null) cache.set(loader, next);
+        return next;
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
   useEffect(() => {
     void reload();
-    return onGameChanged(() => void reload());
+    return onGameChanged(() => void reload(true));
   }, [reload]);
   return { data, error, loading, reload, setData };
 }
