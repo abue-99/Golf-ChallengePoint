@@ -179,3 +179,17 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .game-pop, .game-rise, .game-glow, .game-confetti-piece, .game-shine::after { animation: none !important; }
 }
+
+/*
+ * iPhone/iPad: Safari zooms into any field with text smaller than 16px and
+ * does not zoom back out – the login sheet and forms then look too big.
+ * On touch devices all form fields use at least 16px.
+ */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea,
+  [contenteditable="true"] {
+    font-size: max(16px, 1em);
+  }
+}
